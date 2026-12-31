@@ -1,0 +1,21 @@
+# Private inputs, local builds and per-case outputs
+/local_views/
+/Models/
+/Data/
+/Outputs/
+*.html
+*.joblib
+*.pkl
+*.npy
+*.npz
+*.csv
+*.tsv
+*.gz
+*.zip
+.env
+.env.*
+*.pem
+*.key
+__pycache__/
+.venv/
+.pytest_cache/

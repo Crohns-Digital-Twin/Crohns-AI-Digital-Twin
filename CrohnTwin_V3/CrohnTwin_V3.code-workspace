@@ -1,0 +1,14 @@
+{
+  "folders": [
+    {
+      "name": "CrohnTwin V3",
+      "path": "."
+    }
+  ],
+  "settings": {
+    "files.associations": {
+      "*.html.template": "html"
+    },
+    "workbench.startupEditor": "readme"
+  }
+}

@@ -1,0 +1,5 @@
+source | cases | max absolute difference of pipeline and explanation logits | tolerance 1e-6
+simulation | 40 | 7.0126981 | FAIL
+microbiome | 40 | 7.0126981 | FAIL
+explain_v3 | 40 | 6.66133815e-16 | PASS
+web_demo | 40 | 6.66133815e-16 | PASS

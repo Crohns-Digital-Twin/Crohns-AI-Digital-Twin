@@ -1,0 +1,655 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Crohn Digital Twin - 3D</title>
+<style>
+  :root{ --ink:#e9eef3; --muted:#93a4b5; --line:#233241; --panel:rgba(13,22,31,.82);
+         --obs:#4f9fd8; --sim:#e08b3e; --raise:#e05a4f; --lower:#4aa3b8; }
+  *{box-sizing:border-box}
+  html,body{height:100%;margin:0}
+  body{background:radial-gradient(120% 120% at 50% 0%, #16232f 0%, #0a1119 55%, #060a0f 100%);
+       color:var(--ink);overflow:hidden;
+       font:14px/1.45 -apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,Helvetica,Arial,sans-serif}
+  #stage{position:fixed;inset:0}
+  canvas{display:block;width:100%;height:100%}
+  .panel{position:fixed;background:var(--panel);border:1px solid var(--line);
+         border-radius:12px;backdrop-filter:blur(6px);padding:14px 16px}
+  #left{top:16px;left:16px;width:250px}
+  #right{top:16px;right:16px;width:262px}
+  #bottom{left:50%;transform:translateX(-50%);bottom:16px;display:flex;gap:8px;
+          align-items:center;padding:10px 14px}
+  h1{font-size:15px;margin:0 0 2px;font-weight:650;letter-spacing:.2px}
+  .sub{color:var(--muted);font-size:11.5px;margin-bottom:12px}
+  label{display:block;color:var(--muted);font-size:11px;text-transform:uppercase;
+        letter-spacing:.05em;margin:10px 0 4px}
+  select,button{font:inherit;color:var(--ink);background:#12202c;border:1px solid var(--line);
+        border-radius:8px;padding:7px 10px;cursor:pointer}
+  select{width:100%}
+  button:hover{background:#1a2c3a}
+  button:disabled{opacity:.4;cursor:default}
+  .row{display:flex;gap:8px}
+  .row button{flex:1}
+  .kv{display:flex;justify-content:space-between;gap:10px;padding:5px 0;
+      border-bottom:1px solid rgba(255,255,255,.05);font-size:13px}
+  .kv:last-child{border-bottom:none}
+  .kv span:first-child{color:var(--muted)}
+  .kv b{font-weight:600;font-variant-numeric:tabular-nums}
+  .big{font-size:34px;font-weight:680;letter-spacing:-1px;line-height:1.05}
+  .tag{display:inline-block;font-size:11px;padding:2px 8px;border-radius:999px;
+       border:1px solid var(--line);color:var(--muted);margin-right:6px}
+  .tag.obs{color:var(--obs);border-color:#2d5d80}
+  .tag.sim{color:var(--sim);border-color:#6b4a26}
+  .legend{position:fixed;left:16px;bottom:16px;font-size:11.5px;color:var(--muted);
+          line-height:1.9;max-width:250px}
+  .legend i{display:inline-block;width:11px;height:11px;border-radius:50%;
+            margin-right:6px;vertical-align:-1px}
+  .legend .sq{width:11px;height:11px;border-radius:2px}
+  #err{position:fixed;left:16px;bottom:120px;color:#ff9a8f;font:12px/1.4 ui-monospace,monospace;
+       white-space:pre-wrap;max-width:60ch}
+  #ticks{position:fixed;inset:0;pointer-events:none;overflow:hidden}
+  #ticks div{position:absolute;transform:translate(-50%,0);color:var(--muted);
+             font-size:11px;white-space:nowrap}
+  #selftest{position:fixed;left:16px;top:16px;z-index:99;background:#08111a;
+            color:#9fe0b0;font:11px/1.4 ui-monospace,monospace;padding:10px;
+            white-space:pre-wrap;display:none;max-height:80vh;overflow:auto}
+</style>
+</head>
+<body>
+<div id="stage"><canvas id="gl"></canvas></div>
+<div id="ticks"></div>
+
+<div class="panel" id="left">
+  <h1>Crohn Digital Twin</h1>
+  <div class="sub">patient state in three dimensions</div>
+  <label for="patient">Patient</label>
+  <select id="patient"></select>
+  <label>Visit</label>
+  <div class="row">
+    <button id="prev" title="previous visit (left arrow)">&larr;</button>
+    <button id="play" title="play through the visits (space)">play</button>
+    <button id="next" title="next visit (right arrow)">&rarr;</button>
+  </div>
+  <div class="sub" id="visitline" style="margin:10px 0 0"></div>
+</div>
+
+<div class="panel" id="right">
+  <div class="big" id="riskBig">-</div>
+  <div class="sub" id="riskSub" style="margin-bottom:10px">recurrence risk at this visit</div>
+  <div class="kv"><span>visit</span><b id="kVisit">-</b></div>
+  <div class="kv"><span>months after surgery</span><b id="kMonth">-</b></div>
+  <div class="kv"><span>state</span><b id="kSource">-</b></div>
+  <div class="kv"><span>change since last visit</span><b id="kDelta">-</b></div>
+  <div class="kv"><span>cohort median</span><b id="kMedian">-</b></div>
+  <div class="kv"><span>observed outcome</span><b id="kOutcome">-</b></div>
+</div>
+
+<div class="panel" id="bottom">
+  <span class="sub" style="margin:0">drag to rotate &middot; wheel to zoom &middot; arrows to step</span>
+</div>
+
+<div class="legend">
+  <div><i class="sq" style="background:#4f9fd8"></i>solid ring: sampled visit</div>
+  <div><i style="background:#e08b3e"></i>dotted ring: simulated visit</div>
+  <div><i style="background:#e05a4f"></i>ring size and colour: risk</div>
+  <div>floating line: the same risk, over time</div>
+</div>
+
+<pre id="err"></pre>
+<pre id="selftest"></pre>
+
+<script id="payload" type="application/json">__LOCAL_V3_JSON__</script>
+<script>
+"use strict";
+const DATA = JSON.parse(document.getElementById('payload').textContent);
+const errBox = document.getElementById('err');
+window.addEventListener('error', e=>{ errBox.textContent += (e.message||'error')+'\n'; });
+
+/* ------------------------------------------------------------------ maths */
+function mul(a,b){ // a*b, column-major
+  const o = new Float32Array(16);
+  for(let i=0;i<4;i++)for(let j=0;j<4;j++){
+    o[i*4+j] = a[0*4+j]*b[i*4+0] + a[1*4+j]*b[i*4+1] + a[2*4+j]*b[i*4+2] + a[3*4+j]*b[i*4+3];
+  }
+  return o;
+}
+function perspective(fovy, aspect, near, far){
+  const f = 1/Math.tan(fovy/2), nf = 1/(near-far);
+  return new Float32Array([ f/aspect,0,0,0, 0,f,0,0, 0,0,(far+near)*nf,-1, 0,0,2*far*near*nf,0 ]);
+}
+function lookAt(eye, target, up){
+  let zx=eye[0]-target[0], zy=eye[1]-target[1], zz=eye[2]-target[2];
+  let l=Math.hypot(zx,zy,zz); zx/=l; zy/=l; zz/=l;
+  let xx=up[1]*zz-up[2]*zy, xy=up[2]*zx-up[0]*zz, xz=up[0]*zy-up[1]*zx;
+  l=Math.hypot(xx,xy,xz); xx/=l; xy/=l; xz/=l;
+  const yx=zy*xz-zz*xy, yy=zz*xx-zx*xz, yz=zx*xy-zy*xx;
+  return new Float32Array([
+    xx,yx,zx,0, xy,yy,zy,0, xz,yz,zz,0,
+    -(xx*eye[0]+xy*eye[1]+xz*eye[2]),
+    -(yx*eye[0]+yy*eye[1]+yz*eye[2]),
+    -(zx*eye[0]+zy*eye[1]+zz*eye[2]), 1
+  ]);
+}
+function translation(x,y,z){ const m=new Float32Array(16); m[0]=m[5]=m[10]=m[15]=1;
+  m[12]=x; m[13]=y; m[14]=z; return m; }
+function scaling(x,y,z){ const m=new Float32Array(16); m[0]=x; m[5]=y; m[10]=z; m[15]=1; return m; }
+function rotZ(a){ const m=new Float32Array(16); m[0]=Math.cos(a); m[1]=Math.sin(a);
+  m[4]=-Math.sin(a); m[5]=Math.cos(a); m[10]=m[15]=1; return m; }
+function transform(m,v){ return [
+  m[0]*v[0]+m[4]*v[1]+m[8]*v[2]+m[12],
+  m[1]*v[0]+m[5]*v[1]+m[9]*v[2]+m[13],
+  m[2]*v[0]+m[6]*v[1]+m[10]*v[2]+m[14] ]; }
+
+/* ------------------------------------------------------------------ colour */
+function riskColour(r){
+  const stops = [[0.0,[0.20,0.44,0.68]],[0.45,[0.35,0.62,0.72]],
+                 [0.62,[0.86,0.62,0.22]],[1.0,[0.86,0.28,0.24]]];
+  r = Math.max(0, Math.min(1, r));
+  for(let i=0;i<stops.length-1;i++){
+    const [a,ca]=stops[i], [b,cb]=stops[i+1];
+    if(r>=a && r<=b){
+      const t=(r-a)/(b-a||1);
+      return [ca[0]+(cb[0]-ca[0])*t, ca[1]+(cb[1]-ca[1])*t, ca[2]+(cb[2]-ca[2])*t];
+    }
+  }
+  return stops[stops.length-1][1];
+}
+
+/* ---------------------------------------------------------------- geometry */
+function cylinder(segments, halfLen){
+  const pos=[], nor=[], idx=[];
+  for(let i=0;i<=segments;i++){
+    const a = i/segments*Math.PI*2, c=Math.cos(a), s=Math.sin(a);
+    pos.push(-halfLen, c, s,  halfLen, c, s);
+    nor.push(0, c, s,  0, c, s);
+  }
+  for(let i=0;i<segments;i++){
+    const a=i*2, b=i*2+1, c=i*2+2, d=i*2+3;
+    idx.push(a,c,b, b,c,d);
+  }
+  [-halfLen, halfLen].forEach((x,side)=>{
+    const base = pos.length/3;
+    pos.push(x,0,0); nor.push(side? 1:-1, 0, 0);
+    for(let i=0;i<=segments;i++){
+      const a = i/segments*Math.PI*2, c=Math.cos(a), s=Math.sin(a);
+      pos.push(x, c, s); nor.push(side? 1:-1, 0, 0);
+    }
+    for(let i=0;i<segments;i++){
+      const a=base+1+i, b=base+1+i+1;
+      if(side) idx.push(base, a, b); else idx.push(base, b, a);
+    }
+  });
+  return {pos:new Float32Array(pos), nor:new Float32Array(nor), idx:new Uint16Array(idx)};
+}
+function torus(majorR, minorR, segMajor, segMinor){
+  const pos=[], nor=[], idx=[];
+  for(let i=0;i<=segMajor;i++){
+    const u = i/segMajor*Math.PI*2, cu=Math.cos(u), su=Math.sin(u);
+    for(let j=0;j<=segMinor;j++){
+      const v = j/segMinor*Math.PI*2, cv=Math.cos(v), sv=Math.sin(v);
+      // ring lies in the YZ plane, axis along X
+      const x = minorR*sv;
+      const rad = majorR + minorR*cv;
+      pos.push(x, rad*cu, rad*su);
+      nor.push(sv, cv*cu, cv*su);
+    }
+  }
+  for(let i=0;i<segMajor;i++){
+    for(let j=0;j<segMinor;j++){
+      const a = i*(segMinor+1)+j, b = a+segMinor+1;
+      idx.push(a,b,a+1, a+1,b,b+1);
+    }
+  }
+  return {pos:new Float32Array(pos), nor:new Float32Array(nor), idx:new Uint16Array(idx)};
+}
+function sphere(seg, rings){
+  const pos=[], nor=[], idx=[];
+  for(let i=0;i<=rings;i++){
+    const phi = i/rings*Math.PI, sp=Math.sin(phi), cp=Math.cos(phi);
+    for(let j=0;j<=seg;j++){
+      const th = j/seg*Math.PI*2, st=Math.sin(th), ct=Math.cos(th);
+      pos.push(sp*ct, cp, sp*st);
+      nor.push(sp*ct, cp, sp*st);
+    }
+  }
+  for(let i=0;i<rings;i++)for(let j=0;j<seg;j++){
+    const a=i*(seg+1)+j, b=a+seg+1;
+    idx.push(a,b,a+1, a+1,b,b+1);
+  }
+  return {pos:new Float32Array(pos), nor:new Float32Array(nor), idx:new Uint16Array(idx)};
+}
+function lineBuffer(points, colours){
+  return {pos:new Float32Array(points.flat()), col:new Float32Array(colours.flat())};
+}
+
+/* --------------------------------------------------------------------- gl */
+const canvas = document.getElementById('gl');
+const gl = canvas.getContext('webgl', {antialias:true, alpha:false, preserveDrawingBuffer:true});
+if(!gl){ errBox.textContent = 'WebGL is not available in this browser.\n'; }
+
+const VS = `
+attribute vec3 aPos; attribute vec3 aNor; attribute vec3 aCol;
+uniform mat4 uMVP; uniform mat4 uModel;
+varying vec3 vNor; varying vec3 vCol; varying vec3 vWorld;
+void main(){
+  vec4 w = uModel * vec4(aPos,1.0);
+  vWorld = w.xyz; vNor = mat3(uModel) * aNor; vCol = aCol;
+  gl_Position = uMVP * vec4(aPos,1.0);
+}`;
+const FS = `
+precision mediump float;
+varying vec3 vNor; varying vec3 vCol; varying vec3 vWorld;
+uniform vec3 uEye; uniform float uAlpha; uniform float uEmissive; uniform float uRim;
+void main(){
+  vec3 n = normalize(vNor);
+  vec3 v = normalize(uEye - vWorld);
+  float diff = max(dot(n, normalize(vec3(0.45,0.85,0.35))), 0.0);
+  float rim = pow(1.0 - max(dot(n,v),0.0), 2.2) * uRim;
+  vec3 col = vCol*(0.22 + 0.78*diff) + vCol*rim + vCol*uEmissive;
+  gl_FragColor = vec4(col, uAlpha);
+}`;
+const LVS = `
+attribute vec3 aPos; attribute vec3 aCol; uniform mat4 uMVP; uniform float uAlpha;
+varying vec3 vCol;
+void main(){ vCol = aCol; gl_Position = uMVP * vec4(aPos,1.0); gl_PointSize = 4.0; }`;
+const LFS = `
+precision mediump float; varying vec3 vCol; uniform float uAlpha;
+void main(){ gl_FragColor = vec4(vCol, uAlpha); }`;
+
+function compile(type, src){
+  const s = gl.createShader(type); gl.shaderSource(s, src); gl.compileShader(s);
+  if(!gl.getShaderParameter(s, gl.COMPILE_STATUS)) throw new Error(gl.getShaderInfoLog(s));
+  return s;
+}
+function program(vs, fs){
+  const p = gl.createProgram();
+  gl.attachShader(p, compile(gl.VERTEX_SHADER, vs));
+  gl.attachShader(p, compile(gl.FRAGMENT_SHADER, fs));
+  gl.linkProgram(p);
+  if(!gl.getProgramParameter(p, gl.LINK_STATUS)) throw new Error(gl.getProgramInfoLog(p));
+  return p;
+}
+const progSolid = program(VS, FS);
+const progLine = program(LVS, LFS);
+
+function bufferFor(data, target){
+  const b = gl.createBuffer(); gl.bindBuffer(target, b);
+  gl.bufferData(target, data, gl.STATIC_DRAW); return b;
+}
+function meshFrom(geo){
+  return {
+    pos: bufferFor(geo.pos, gl.ARRAY_BUFFER),
+    nor: bufferFor(geo.nor, gl.ARRAY_BUFFER),
+    idx: bufferFor(geo.idx, gl.ELEMENT_ARRAY_BUFFER),
+    count: geo.idx.length
+  };
+}
+function solidAttribs(){
+  const aPos = gl.getAttribLocation(progSolid, 'aPos');
+  const aNor = gl.getAttribLocation(progSolid, 'aNor');
+  const aCol = gl.getAttribLocation(progSolid, 'aCol');
+  return {aPos, aNor, aCol};
+}
+const A = solidAttribs();
+const L = {pos: gl.getAttribLocation(progLine, 'aPos'),
+           col: gl.getAttribLocation(progLine, 'aCol')};
+
+const meshTube = meshFrom(cylinder(72, 1));
+const meshRing = meshFrom(torus(1, 0.055, 56, 10));
+const meshBall = meshFrom(sphere(28, 18));
+
+/* ------------------------------------------------------------------ scene */
+const state = {
+  patientIndex: 0,
+  visit: 0,
+  playing: false,
+  yaw: 0.62, pitch: 0.24, dist: 13.6,
+  target: [0, 0.85, 0]
+};
+let lineBuffers = null;
+
+function patient(){ return DATA.patients[state.patientIndex]; }
+function lane(){ return patient().assimilated; }
+function monthToX(m){ return (m - 12) * 0.5; }
+function ringRadius(r){ return 0.42 + r * 0.72; }
+
+function buildSceneBuffers(){
+  const p = patient();
+  const pts = [], cols = [];
+  // floating risk trajectory for the assimilated lane
+  p.assimilated.forEach(pt=>{
+    const c = riskColour(pt[1]);
+    pts.push([monthToX(pt[0]), 0.95 + pt[1]*1.15, 0]);
+    cols.push(c);
+  });
+  lineBuffers = lineBuffer(pts, cols);
+
+  const spts = [], scols = [];
+  p.simulated.forEach(pt=>{
+    spts.push([monthToX(pt[0]), 0.95 + pt[1]*1.15, 0.001]);
+    scols.push(riskColour(pt[1]));
+  });
+  lineBuffers.sim = lineBuffer(spts, scols);
+
+  // floor grid
+  const g=[], gc=[];
+  for(let i=-6;i<=6;i+=1){
+    g.push([i,-1.55,-4],[i,-1.55,4]); gc.push([0.13,0.18,0.24],[0.13,0.18,0.24]);
+  }
+  for(let j=-4;j<=4;j+=1){
+    g.push([-6,-1.55,j],[6,-1.55,j]); gc.push([0.13,0.18,0.24],[0.13,0.18,0.24]);
+  }
+  lineBuffers.grid = lineBuffer(g, gc);
+
+  // thin drop lines tying each ring to the floating risk line
+  const d2=[], dc2=[];
+  p.assimilated.forEach(pt=>{
+    const x = monthToX(pt[0]), yTop = 0.95 + pt[1]*1.15;
+    const c = riskColour(pt[1]);
+    d2.push([x, ringRadius(pt[1]), 0], [x, yTop, 0]);
+    dc2.push([c[0]*0.55,c[1]*0.55,c[2]*0.55], c);
+  });
+  lineBuffers.drops = lineBuffer(d2, dc2);
+
+  // dotted circle for the simulated lane rings, one buffer per visit
+  lineBuffers.dots = p.simulated.map(pt=>{
+    const R = ringRadius(pt[1]) * 1.07, x = monthToX(pt[0]);
+    const segs = 44, pts2=[], cols2=[], c = riskColour(pt[1]);
+    for(let i=0;i<segs;i+=2){
+      const a0 = i/segs*Math.PI*2, a1 = (i+0.9)/segs*Math.PI*2;
+      pts2.push([x, R*Math.cos(a0), R*Math.sin(a0)]);
+      pts2.push([x, R*Math.cos(a1), R*Math.sin(a1)]);
+      cols2.push(c, c);
+    }
+    return lineBuffer(pts2, cols2);
+  });
+}
+
+/* ------------------------------------------------------------------- draw */
+function resize(){
+  const dpr = Math.min(window.devicePixelRatio||1, 2);
+  const w = Math.floor(canvas.clientWidth*dpr), h = Math.floor(canvas.clientHeight*dpr);
+  if(canvas.width!==w || canvas.height!==h){ canvas.width=w; canvas.height=h; }
+}
+
+function drawSolid(mesh, model, colour, alpha, emissive, rim, mvp, eye){
+  gl.useProgram(progSolid);
+  gl.bindBuffer(gl.ARRAY_BUFFER, mesh.pos);
+  gl.enableVertexAttribArray(A.aPos);
+  gl.vertexAttribPointer(A.aPos, 3, gl.FLOAT, false, 0, 0);
+  gl.bindBuffer(gl.ARRAY_BUFFER, mesh.nor);
+  gl.enableVertexAttribArray(A.aNor);
+  gl.vertexAttribPointer(A.aNor, 3, gl.FLOAT, false, 0, 0);
+  gl.disableVertexAttribArray(A.aCol);
+  gl.vertexAttrib3f(A.aCol, colour[0], colour[1], colour[2]);
+  gl.bindBuffer(gl.ELEMENT_ARRAY_BUFFER, mesh.idx);
+  gl.uniformMatrix4fv(gl.getUniformLocation(progSolid,'uMVP'), false, mvp);
+  gl.uniformMatrix4fv(gl.getUniformLocation(progSolid,'uModel'), false, model);
+  gl.uniform3fv(gl.getUniformLocation(progSolid,'uEye'), eye);
+  gl.uniform1f(gl.getUniformLocation(progSolid,'uAlpha'), alpha);
+  gl.uniform1f(gl.getUniformLocation(progSolid,'uEmissive'), emissive);
+  gl.uniform1f(gl.getUniformLocation(progSolid,'uRim'), rim);
+  gl.drawElements(gl.TRIANGLES, mesh.count, gl.UNSIGNED_SHORT, 0);
+}
+
+function drawLines(buf, mvp, alpha, mode, count){
+  gl.useProgram(progLine);
+  gl.bindBuffer(gl.ARRAY_BUFFER, buf.posB);
+  gl.enableVertexAttribArray(L.pos);
+  gl.vertexAttribPointer(L.pos, 3, gl.FLOAT, false, 0, 0);
+  gl.bindBuffer(gl.ARRAY_BUFFER, buf.colB);
+  gl.enableVertexAttribArray(L.col);
+  gl.vertexAttribPointer(L.col, 3, gl.FLOAT, false, 0, 0);
+  gl.uniformMatrix4fv(gl.getUniformLocation(progLine,'uMVP'), false, mvp);
+  gl.uniform1f(gl.getUniformLocation(progLine,'uAlpha'), alpha);
+  gl.drawArrays(mode, 0, count);
+}
+function prepareLine(buf){
+  if(!buf.posB){ buf.posB = bufferFor(buf.pos, gl.ARRAY_BUFFER);
+                 buf.colB = bufferFor(buf.col, gl.ARRAY_BUFFER); }
+  return buf;
+}
+
+let camera = null;
+function render(){
+  resize();
+  gl.viewport(0,0,canvas.width,canvas.height);
+  gl.clearColor(0.03,0.06,0.09,1);
+  gl.clear(gl.COLOR_BUFFER_BIT | gl.DEPTH_BUFFER_BIT);
+  gl.enable(gl.DEPTH_TEST);
+  gl.enable(gl.BLEND);
+  gl.blendFunc(gl.SRC_ALPHA, gl.ONE_MINUS_SRC_ALPHA);
+
+  const aspect = canvas.width/canvas.height;
+  const eye = [
+    state.target[0] + state.dist*Math.cos(state.pitch)*Math.sin(state.yaw),
+    state.target[1] + state.dist*Math.sin(state.pitch),
+    state.target[2] + state.dist*Math.cos(state.pitch)*Math.cos(state.yaw)
+  ];
+  const proj = perspective(0.85, aspect, 0.1, 200);
+  const view = lookAt(eye, state.target, [0,1,0]);
+  const vp = mul(proj, view);
+  camera = {eye, proj, view, vp};
+
+  const p = patient();
+  const idx = state.visit;
+
+  // tube along the time axis
+  // the cylinder is already built along X, so no rotation is needed
+  const tubeModel = scaling(6.2, 0.62, 0.62);
+  drawSolid(meshTube, tubeModel, [0.42,0.50,0.58], 0.96, 0.05, 0.55, mul(vp, tubeModel), eye);
+
+  // rings: assimilated (solid)
+  p.assimilated.forEach((pt,i)=>{
+    const R = ringRadius(pt[1]), x = monthToX(pt[0]);
+    const m = mul(translation(x,0,0), scaling(R, R, R));
+    const active = i===idx;
+    const c = riskColour(pt[1]);
+    drawSolid(meshRing, m, c, active?1.0:0.72, active?0.55:0.12,
+              active?1.0:0.5, mul(vp,m), eye);
+  });
+
+  // rings: simulated (dotted circles)
+  p.simulated.forEach((pt,i)=>{
+    const buf = prepareLine(lineBuffers.dots[i]);
+    drawLines(buf, vp, (i===idx)?0.95:0.55, gl.LINES, buf.pos.length/3);
+  });
+
+  // risk trajectory in the air
+  const bufA = prepareLine(lineBuffers);
+  drawLines(bufA, vp, 0.95, gl.LINE_STRIP, bufA.pos.length/3);
+  const bufS = prepareLine(lineBuffers.sim);
+  drawLines(bufS, vp, 0.55, gl.LINE_STRIP, bufS.pos.length/3);
+
+  // drop lines, then the floor
+  const drops = prepareLine(lineBuffers.drops);
+  drawLines(drops, vp, 0.8, gl.LINES, drops.pos.length/3);
+  const grid = prepareLine(lineBuffers.grid);
+  drawLines(grid, vp, 0.9, gl.LINES, grid.pos.length/3);
+
+  // glow at the current visit
+  const cur = p.assimilated[idx];
+  const gx = monthToX(cur[0]);
+  const gr = 0.35 + cur[1]*0.85;
+  gl.disable(gl.DEPTH_TEST);
+  gl.blendFunc(gl.SRC_ALPHA, gl.ONE);
+  const haloR = ringRadius(cur[1]) * 1.22;
+  const gm = mul(translation(gx,0,0), scaling(haloR, haloR, haloR));
+  drawSolid(meshRing, gm, riskColour(cur[1]), 0.22, 1.0, 0.3, mul(vp,gm), eye);
+  gl.blendFunc(gl.SRC_ALPHA, gl.ONE_MINUS_SRC_ALPHA);
+  gl.enable(gl.DEPTH_TEST);
+
+  // time labels projected from 3D
+  updateTicks(vp);
+}
+
+function project(vp, v){
+  const x = vp[0]*v[0]+vp[4]*v[1]+vp[8]*v[2]+vp[12];
+  const y = vp[1]*v[0]+vp[5]*v[1]+vp[9]*v[2]+vp[13];
+  const w = vp[3]*v[0]+vp[7]*v[1]+vp[11]*v[2]+vp[15];
+  const dpr = canvas.width/canvas.clientWidth;
+  return [ (x/w*0.5+0.5)*canvas.clientWidth, (1-(y/w*0.5+0.5))*canvas.clientHeight, w ];
+}
+
+let tickNodes = null;
+function updateTicks(vp){
+  const host = document.getElementById('ticks');
+  const months = [...new Set(patient().assimilated.map(pt=>pt[0]))];
+  if(!tickNodes || tickNodes.length!==months.length){
+    host.innerHTML=''; tickNodes = months.map(()=>{ const d=document.createElement('div');
+      host.appendChild(d); return d; });
+  }
+  months.forEach((m,i)=>{
+    const [sx,sy,w] = project(vp, [monthToX(m), -1.45, 1.3]);
+    const d = tickNodes[i];
+    if(w<=0){ d.style.display='none'; return; }
+    d.style.display='block';
+    d.style.left = sx+'px'; d.style.top = sy+'px';
+    d.textContent = m===0 ? 'surgery' : 'month '+m;
+  });
+}
+
+/* --------------------------------------------------------------------- ui */
+function fmt(v,d){ return (v===null||v===undefined)?'-':Number(v).toFixed(d===undefined?2:d); }
+
+function fillPatients(){
+  const sel = document.getElementById('patient');
+  sel.innerHTML = DATA.patients.map((p,i)=>
+    `<option value="${i}">${p.id} · risk ${fmt(p.risk)} · ${p.label? 'recurrence':'no recurrence'}</option>`
+  ).join('');
+  sel.addEventListener('change', e=>{
+    state.patientIndex = Number(e.target.value);
+    state.visit = 0; buildSceneBuffers(); syncHud();
+  });
+}
+
+function syncHud(){
+  const p = patient(), idx = state.visit, pt = p.assimilated[idx];
+  document.getElementById('riskBig').textContent = fmt(pt[1]);
+  document.getElementById('riskBig').style.color =
+    `rgb(${riskColour(pt[1]).map(c=>Math.round(c*255)).join(',')})`;
+  document.getElementById('kVisit').textContent = (idx+1)+' of '+p.assimilated.length;
+  document.getElementById('kMonth').textContent = fmt(pt[0],0);
+  document.getElementById('kSource').textContent = pt[2]==='observed' ? 'sampled' : 'simulated';
+  document.getElementById('kDelta').textContent =
+    idx===0 ? '-' : ((pt[1]-p.assimilated[idx-1][1])>0?'+':'')+fmt(pt[1]-p.assimilated[idx-1][1]);
+  document.getElementById('kMedian').textContent = fmt(DATA.cohort.median_risk);
+  document.getElementById('kOutcome').textContent =
+    (p.label? 'recurrence':'no recurrence')+' (Rutgeerts '+p.rutig+')';
+  document.getElementById('visitline').innerHTML =
+    `<span class="tag ${pt[2]==='observed'?'obs':'sim'}">${pt[2]}</span>`+
+    (p.m6 ? '' : '<span class="tag">no month-6 sample</span>');
+  document.getElementById('prev').disabled = idx===0;
+  document.getElementById('next').disabled = idx===p.assimilated.length-1;
+}
+
+function step(delta){
+  const n = patient().assimilated.length;
+  state.visit = Math.max(0, Math.min(n-1, state.visit+delta));
+  syncHud();
+}
+
+function play(){
+  if(state.playing) return;
+  state.playing = true;
+  document.getElementById('play').textContent = 'pause';
+  const tick = ()=>{
+    if(!state.playing) return;
+    if(state.visit >= patient().assimilated.length-1){
+      state.visit = 0;
+    } else { state.visit++; }
+    syncHud();
+    setTimeout(tick, 900);
+  };
+  setTimeout(tick, 600);
+}
+function pause(){
+  state.playing = false;
+  document.getElementById('play').textContent = 'play';
+}
+
+/* -------------------------------------------------------------- interaction */
+let dragging=false, lastX=0, lastY=0;
+canvas.addEventListener('mousedown', e=>{ dragging=true; lastX=e.clientX; lastY=e.clientY; });
+window.addEventListener('mouseup', ()=>dragging=false);
+window.addEventListener('mousemove', e=>{
+  if(!dragging) return;
+  state.yaw -= (e.clientX-lastX)*0.006;
+  state.pitch = Math.max(-0.25, Math.min(1.15, state.pitch + (e.clientY-lastY)*0.004));
+  lastX=e.clientX; lastY=e.clientY;
+});
+canvas.addEventListener('wheel', e=>{
+  e.preventDefault();
+  state.dist = Math.max(7, Math.min(40, state.dist + e.deltaY*0.012));
+}, {passive:false});
+window.addEventListener('keydown', e=>{
+  if(e.key==='ArrowLeft'){ pause(); step(-1); }
+  if(e.key==='ArrowRight'){ pause(); step(1); }
+  if(e.key===' '){ e.preventDefault(); state.playing? pause() : play(); }
+});
+document.getElementById('prev').addEventListener('click', ()=>{ pause(); step(-1); });
+document.getElementById('next').addEventListener('click', ()=>{ pause(); step(1); });
+document.getElementById('play').addEventListener('click', ()=>{
+  state.playing ? pause() : play();
+});
+
+/* --------------------------------------------------------------- self test */
+function checksum(){
+  const w = canvas.width, h = canvas.height;
+  const px = new Uint8Array(w*h*4);
+  gl.readPixels(0, 0, w, h, gl.RGBA, gl.UNSIGNED_BYTE, px);
+  let s = 2166136261;
+  for(let i=0;i<px.length;i+=17){ s = ((s ^ px[i]) * 16777619) >>> 0; }
+  return s;
+}
+
+function runSelfTest(){
+  const out = [];
+  const push = (k,v)=>out.push(k+': '+v);
+  push('patients', DATA.patients.length);
+  push('webgl', gl ? 'yes' : 'no');
+  const frames = [];
+  for(let v=0; v<patient().assimilated.length; v++){
+    state.visit = v; syncHud(); render();
+    frames.push({visit:v, risk:patient().assimilated[v][1], checksum:checksum()});
+  }
+  state.visit = 0; syncHud(); render();
+  push('visits in this patient', patient().assimilated.length);
+  frames.forEach(f=>push('  visit '+f.visit+' risk '+f.risk.toFixed(3), 'checksum '+f.checksum));
+  const distinct = new Set(frames.map(f=>f.checksum)).size;
+  push('distinct frames', distinct+' of '+frames.length);
+  push('stepping changes the scene', distinct>1 ? 'yes' : 'NO');
+  // same visit twice must give the same picture
+  render(); const a = checksum(); render(); const b = checksum();
+  push('deterministic render', a===b ? 'yes' : 'NO ('+a+' vs '+b+')');
+  push('canvas', canvas.width+'x'+canvas.height);
+  push('overflow x', document.documentElement.scrollWidth - document.documentElement.clientWidth);
+  push('overflow y', document.documentElement.scrollHeight - document.documentElement.clientHeight);
+  push('errors', errBox.textContent.trim() || 'none');
+  const st = document.getElementById('selftest');
+  st.style.display='block'; st.textContent = out.join('\n');
+}
+
+/* -------------------------------------------------------------------- boot */
+function loop(){ if(state.playing){} render(); requestAnimationFrame(loop); }
+
+fillPatients();
+state.patientIndex = Math.max(0, DATA.patients.findIndex(p=>p.id==='P_10'));
+document.getElementById('patient').value = String(state.patientIndex);
+buildSceneBuffers();
+syncHud();
+loop();
+
+const params = new URLSearchParams(location.search);
+if(params.get('patient')){
+  const i = DATA.patients.findIndex(p=>p.id===params.get('patient'));
+  if(i>=0){ state.patientIndex=i; document.getElementById('patient').value=String(i);
+            state.visit=0; buildSceneBuffers(); syncHud(); }
+}
+if(params.get('visit')){ state.visit = Math.min(patient().assimilated.length-1,
+                                                 Number(params.get('visit'))); syncHud(); }
+if(params.get('selftest')){ setTimeout(runSelfTest, 300); }
+</script>
+</body>
+</html>

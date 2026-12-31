@@ -1,0 +1,49 @@
+{
+  "risk_engine_clinical_and_genes": {
+    "n_train": 156,
+    "n_test": 40,
+    "n_genes_selected": 100,
+    "best_C": 0.01,
+    "cv_auc_within_training": 0.5705,
+    "repeated_cv_auc_all_patients": {
+      "mean_auc": 0.5542,
+      "sd": 0.0755
+    },
+    "holdout_auc": 0.4425,
+    "holdout_auc_95ci": [
+      0.248,
+      0.6319
+    ],
+    "holdout_brier": 0.3086
+  },
+  "risk_engine_clinical_only": {
+    "holdout_auc": 0.595,
+    "repeated_cv_auc_all_patients": {
+      "mean_auc": 0.6485,
+      "sd": 0.0729
+    }
+  },
+  "transition_model": {
+    "n_train_pairs": 94,
+    "n_test_pairs": 22,
+    "n_components": 20,
+    "alpha": 10.0,
+    "heldout": {
+      "n_patients": 22,
+      "mean_pearson_r": 0.9792,
+      "mean_pearson_r_of_change": 0.7699,
+      "centred_r_forecast": 0.108,
+      "centred_r_persistence": 0.0482,
+      "mean_abs_error": 0.3202,
+      "baseline_mean_abs_error": 0.3003,
+      "persistence_mean_abs_error": 0.5195
+    }
+  },
+  "simulation_value_on_heldout_pairs": {
+    "n_patients": 22,
+    "auc_risk_at_surgery": 0.4,
+    "auc_risk_at_simulated_followup": 0.3667,
+    "auc_risk_at_observed_followup_circular": 0.7917,
+    "note": "the observed-follow-up row uses the M6 sample that the Rutgeerts label was measured at, so it is a readout, not a prediction"
+  }
+}

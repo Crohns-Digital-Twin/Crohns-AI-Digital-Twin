@@ -1,0 +1,28 @@
+============================= test session starts ==============================
+collecting ... collected 23 items
+
+tests/test_engine.py::test_risk_is_read_from_the_state PASSED            [  4%]
+tests/test_engine.py::test_observed_followup_is_assimilated PASSED       [  8%]
+tests/test_engine.py::test_missing_followup_is_simulated_through_the_transition_model PASSED [ 13%]
+tests/test_engine.py::test_two_simulated_steps_roll_forward_from_the_simulated_state PASSED [ 17%]
+tests/test_engine.py::test_delta_is_the_change_since_the_previous_visit PASSED [ 21%]
+tests/test_engine.py::test_counterfactual_changes_only_the_named_clinical_variable PASSED [ 26%]
+tests/test_engine.py::test_missing_visit_without_a_transition_model_is_an_error PASSED [ 30%]
+tests/test_engine.py::test_linear_shap_matches_the_shap_package PASSED   [ 34%]
+tests/test_microbiome.py::test_clr_rows_are_centred PASSED               [ 39%]
+tests/test_microbiome.py::test_aitchison_distance_is_zero_for_identical_profiles PASSED [ 43%]
+tests/test_microbiome.py::test_permanova_finds_separated_clusters_and_not_random_ones PASSED [ 47%]
+tests/test_microbiome.py::test_visit_table_is_one_row_per_patient_visit PASSED [ 52%]
+tests/test_microbiome.py::test_activity_matches_the_hbi_threshold PASSED [ 56%]
+tests/test_microbiome.py::test_species_rows_are_compositional PASSED     [ 60%]
+tests/test_microbiome.py::test_consecutive_pairs_link_forward_within_a_patient PASSED [ 65%]
+tests/test_microbiome.py::test_twin_trajectory_length_and_prediction_placement PASSED [ 69%]
+tests/test_rag.py::test_corpus_records_are_verified PASSED               [ 73%]
+tests/test_rag.py::test_every_cited_passage_mentions_its_feature PASSED  [ 78%]
+tests/test_rag.py::test_no_citation_without_a_feature_mention PASSED     [ 82%]
+tests/test_rag.py::test_statement_cites_only_verified_records PASSED     [ 86%]
+tests/test_rag.py::test_statement_says_so_when_nothing_can_be_grounded PASSED [ 91%]
+tests/test_rag.py::test_linear_shap_reconstructs_the_logit PASSED        [ 95%]
+tests/test_rag.py::test_sentence_splitter_keeps_usable_sentences PASSED  [100%]
+
+============================= 23 passed in 10.54s ==============================

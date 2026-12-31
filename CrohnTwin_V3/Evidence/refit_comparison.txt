@@ -1,0 +1,11 @@
+Rebuilt training metrics SHA256 381fdd1c39af88b1d3c70974330f44c894d9a62c49bb3d15afa7e61c43e31b7d
+Archived training metrics SHA256 381fdd1c39af88b1d3c70974330f44c894d9a62c49bb3d15afa7e61c43e31b7d
+Training metrics match: True
+M0I patients 196 events 102 disjoint training/test split verified
+M0I/M6 train pairs 94 test pairs 22
+V3 transition MAE 0.3202
+Training mean benchmark MAE 0.305926
+Test mean benchmark MAE used in original report 0.300256
+Persistence benchmark MAE 0.519549
+Transition improves over persistence: True
+Transition improves over training mean: False
