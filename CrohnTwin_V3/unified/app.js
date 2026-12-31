@@ -1,9 +1,12 @@
 'use strict';
 // A case is resolved once per selection. No renderer fits or calibrates a model.
 (() => {
+// Enable only after verifying the deployed HTTPS service. Never read a host from a link.
+const STUDY_ORIGIN='';
 const $=id=>document.getElementById(id);
 const data=JSON.parse($('input').textContent);
-const live=data.mode==='live', demo=data.mode==='demo';
+const live=data.mode==='live';
+let demo=data.mode==='demo';
 const fmt=v=>v.toFixed(4);
 const months=[0,6,12,18,24];
 const steps=[...document.querySelectorAll('[data-step]')];
@@ -24,7 +27,7 @@ function fixtures(){
 }
 const cases=demo?fixtures():live?[]:data.cases;
 const byId=new Map(cases.map(p=>[p.id,p]));
-const index=live?data.index:cases.map(p=>({id:p.id,split:p.split,sample:p.sample,risk:p.models.mixed.updated[0]}));
+let index=live?data.index:cases.map(p=>({id:p.id,split:p.split,sample:p.sample,risk:p.models.mixed.updated[0]}));
 let model='mixed',lane='updated',step=1,active=null,seq=0,clock=null,gut=null,timeline=null;
 const picked=()=>active.models[model];
 const other=()=>lane==='updated'?'forecast':'updated';
@@ -141,6 +144,93 @@ function sortList(){
  if(order==='sample')list.sort((a,b)=>Number(b.sample)-Number(a.sample));
  $('patient').replaceChildren(...list.map(p=>new Option(p.id,p.id)));
 }
+// The server authorizes each request. Only this tab holds the short-lived session.
+let session='',deadline=0,expiry=null,login=null,pending=null,signedOut=false;
+const access=$('access'),code=$('accessCode');
+function post(route,token,body,options){
+ return fetch(STUDY_ORIGIN+'/v1/'+route,{
+   method:'POST',credentials:'omit',redirect:'error',cache:'no-store',referrerPolicy:'no-referrer',
+   headers:{'Content-Type':'application/json',Authorization:'Bearer '+token},
+   body:JSON.stringify(body),...options
+ });
+}
+function endSession(){
+ if(!session)return;
+ post('logout',session,{},{keepalive:true}).catch(()=>{});
+ signedOut=true;session='';active=null;index=[];++seq;
+ clearTimeout(expiry);pending?.abort();stop();
+ document.body.replaceChildren();
+}
+function signOut(){
+ endSession();location.reload();
+}
+function cancelLogin(){
+ login?.abort();login=null;code.value='';
+ code.disabled=$('accessSubmit').disabled=false;
+}
+function showAccessNote(message,error=false){
+ txt('accessStatus',message);$('accessStatus').classList.toggle('error',error);
+}
+function validateSession(reply){
+ const items=reply.index;
+ return typeof reply.token==='string'&&reply.token.length>0&&
+   Number.isFinite(reply.expires_in)&&reply.expires_in>0&&
+   Array.isArray(items)&&items.length===196&&new Set(items.map(p=>p.id)).size===items.length&&
+   items.every(p=>typeof p.id==='string'&&p.id&&['train','test'].includes(p.split)&&
+     typeof p.sample==='boolean'&&Number.isFinite(p.risk));
+}
+function openStudy(reply){
+ session=reply.token;index=reply.index;demo=false;
+ const duration=Math.min(reply.expires_in,1800)*1000;
+ deadline=Date.now()+duration;expiry=setTimeout(signOut,duration);
+ access.close();$('privateBtn').hidden=true;$('logout').hidden=false;
+ $('sort').add(new Option('Test cases first','test'),3);$('sort').value='id';
+ model='mixed';lane='updated';step=1;
+ showMode();
+ sortList();
+ selectCase((index.find(item=>item.split==='test'&&item.sample)||index[0]).id);
+}
+$('privateBtn').hidden=!(demo&&STUDY_ORIGIN);
+$('privateBtn').onclick=()=>{
+ stop();showAccessNote('This tab keeps your session in memory for up to 30 minutes. Sign out when you finish.');
+ access.showModal();code.focus();
+};
+$('accessClose').onclick=()=>access.close();
+access.onclose=cancelLogin;
+$('logout').onclick=signOut;
+$('accessForm').onsubmit=async e=>{
+ e.preventDefault();
+ if(login||!access.open||!demo||!STUDY_ORIGIN)return;
+ if(!/^[A-Za-z0-9_-]{43}$/.test(code.value.trim())){
+   showAccessNote('Paste the complete 43-character code supplied by your study team.',true);
+   code.focus();code.select();return;
+ }
+ const request=login=new AbortController();
+ const timer=setTimeout(()=>request.abort(),90000);
+ code.disabled=$('accessSubmit').disabled=true;
+ showAccessNote('Connecting to the study server… The first visit after a break can take about a minute.');
+ try{
+   const response=post('session',code.value.trim(),{},{signal:request.signal});
+   code.value='';
+   const r=await response;
+   if(login!==request||!access.open)return;
+   if(r.status===401||r.status===403)return showAccessNote('Access denied. Check the code with your study team and try again.',true);
+   if(r.status===429)return showAccessNote('Too many attempts. Please wait a few minutes and try again.',true);
+   if(!r.ok)throw Error();
+   const reply=await r.json();
+   if(login!==request||!access.open)return;
+   if(!validateSession(reply))throw Error();
+   openStudy(reply);
+ }catch{
+   if(login===request)showAccessNote('The study server is unavailable. Wait a minute, then enter your code again.',true);
+ }finally{
+   clearTimeout(timer);
+   if(login===request){cancelLogin();if(access.open)code.focus()}
+ }
+};
+window.addEventListener('pagehide',()=>{cancelLogin();endSession()});
+window.addEventListener('pageshow',()=>{if(signedOut)location.reload()});
+document.addEventListener('visibilitychange',()=>{if(session&&Date.now()>=deadline)signOut()});
 function validCase(row,id){
  if(!row||row.id!==id||typeof row.sample!=='boolean')return false;
  return ['mixed','clinical'].every(k=>{
@@ -155,10 +245,28 @@ async function selectCase(id){
  $('root').dataset.ready='no';$('save').disabled=true;$('patient').value=id;
  try{
    let row;
-   if(live){
+   if(session||live){
      $('work').hidden=true;$('notice').hidden=false;txt('notice','Running both V3 models…');txt('caseInfo','');
-     const i=index.findIndex(a=>a.id===id),r=await fetch('case?i='+i,{cache:'no-store'});
-     if(!r.ok)throw Error('Run failed');row=await r.json();
+     if(session){
+       if(Date.now()>=deadline)return signOut();
+       pending?.abort();
+       const controller=pending=new AbortController();
+       const timer=setTimeout(()=>controller.abort(),90000);
+       try{
+         const r=await post('case',session,{id},{signal:controller.signal});
+         if(request!==seq)return;
+         if(r.status===401||r.status===403)return signOut();
+         if(!r.ok)throw Error();
+         row=await r.json();
+         const info=index.find(p=>p.id===id);
+         if(!info||row.split!==info.split||row.sample!==info.sample)throw Error();
+       }finally{
+         clearTimeout(timer);if(pending===controller)pending=null;
+       }
+     }else{
+       const i=index.findIndex(a=>a.id===id),r=await fetch('case?i='+i,{cache:'no-store'});
+       if(!r.ok)throw Error('Run failed');row=await r.json();
+     }
    }else row=byId.get(id);
    if(request!==seq)return;
    if(!validCase(row,id))throw Error('Invalid result');
@@ -167,7 +275,7 @@ async function selectCase(id){
    explanation();redraw();$('save').disabled=!gut;$('root').dataset.ready='yes';
  }catch(e){
    if(request!==seq)return;active=null;$('work').hidden=true;$('notice').hidden=false;
-   txt('notice','Unable to verify this case. Check the model files and V3 exports, then retry.');$('root').dataset.ready='error';
+   txt('notice',session?'Unable to verify this result. Please wait a moment, then select Run model to retry.':'Unable to verify this case. Check the model files and V3 exports, then retry.');$('root').dataset.ready='error';
  }
 }
 function move(d){
@@ -197,7 +305,7 @@ $('expand').onclick=()=>{
 $('studyBtn').onclick=()=>{stop();$('study').showModal()};$('close').onclick=()=>$('study').close();
 document.addEventListener('keydown',e=>{
  if(e.key==='Escape'&&card.classList.contains('big'))$('expand').click();
- if(!active||$('study').open||e.target.tagName==='SELECT')return;
+ if(!active||$('study').open||access.open||e.target.tagName==='SELECT')return;
  if(e.key==='ArrowLeft'||e.key==='ArrowRight')jump(Math.max(0,Math.min(4,step+(e.key==='ArrowLeft'?-1:1))));
 });
 function saveFigure(){
@@ -223,11 +331,15 @@ function saveFigure(){
 }
 $('save').onclick=()=>{requestAnimationFrame(()=>requestAnimationFrame(saveFigure))};
 let initialized=false;
-txt('mode',demo?'Synthetic demo':live?'Private · live V3':'Private · V3 replay');
-$('mode').classList.toggle('example',demo);
-txt('origin',demo?'The public demonstration uses fictional scores. It does not contain patient records or run a model.':live?'Python runs both estimators on case selection. The mixed trajectories must agree with both archived exports before display.':'This file contains scores from a completed V3 run and baseline explanations. It does not rerun Python. Keep this file private.');
-txt('foot',demo?'Illustrative scores only. The study metrics are reported separately.':(live?'Live Python inference':'Saved Python outputs')+' · '+index.length+' cases · Keep private');
-$('run').hidden=!live;
+function showMode(){
+ const running=live||!!session;
+ txt('mode',demo?'Synthetic demo':running?'Private · live V3':'Private · V3 replay');
+ $('mode').classList.toggle('example',demo);
+ txt('origin',session?'The study server runs both fitted V3 models in Python using compact projections of the study inputs. Select Run model to repeat the calculation for the current case.':demo?'The public demonstration uses fictional scores. It does not contain patient records or run a model.':live?'Python runs both estimators on case selection. The mixed trajectories must agree with both archived exports before display.':'This file contains scores from a completed V3 run and baseline explanations. It does not rerun Python. Keep this file private.');
+ txt('foot',demo?'Illustrative scores only. The study metrics are reported separately.':(running?'Live Python inference':'Saved Python outputs')+' · '+index.length+' cases · Keep private');
+ $('run').hidden=!running;
+}
+showMode();
 $('sort').title='Baseline ordering uses the mixed model at surgery';
 if(demo)$('sort').querySelector('[value="test"]').remove();
 sortList();selectCase(data.start||index[0].id);

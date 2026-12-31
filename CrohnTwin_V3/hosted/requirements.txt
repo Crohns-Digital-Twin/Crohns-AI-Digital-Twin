@@ -1,0 +1,2 @@
+cryptography>=50.0.0,<52
+uvicorn>=0.52.1,<0.54

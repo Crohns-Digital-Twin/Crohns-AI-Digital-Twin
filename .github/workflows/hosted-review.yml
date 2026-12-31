@@ -1,0 +1,31 @@
+name: Hosted V3 synthetic checks
+on:
+  push:
+    paths:
+      - "CrohnTwin_V3/hosted/**"
+      - "CrohnTwin_V3/unified/**"
+      - "docs/index.html"
+      - ".github/workflows/hosted-review.yml"
+permissions:
+  contents: read
+jobs:
+  viewer:
+    runs-on: ubuntu-latest
+    timeout-minutes: 9
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - name: Install test dependencies
+        run: python -m pip install -r CrohnTwin_V3/hosted/requirements.txt playwright
+      - name: Test authentication and case selection on synthetic inputs
+        run: python -m unittest discover -s CrohnTwin_V3/hosted -p test_service.py
+      - name: Install Chromium
+        run: python -m playwright install --with-deps chromium
+      - name: Test WebGL, synthetic study and public example
+        run: |
+          python CrohnTwin_V3/unified/verify_public.py
+          python CrohnTwin_V3/hosted/verify_hosted.py
