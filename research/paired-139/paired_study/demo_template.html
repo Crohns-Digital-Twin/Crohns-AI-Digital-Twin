@@ -1,0 +1,141 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'unsafe-inline'; style-src 'unsafe-inline'; base-uri 'none'; form-action 'none'">
+<title>Paired surgical tissue · CrohnTwin</title>
+<style>
+:root{--ink:#192f49;--blue:#225889;--text:#4a6277;--line:#d7e2eb;--wash:#eef5fa;--rust:#9a4d28}
+*{box-sizing:border-box}
+body{margin:0;font:16px/1.45 Lato,system-ui,sans-serif;font-variant-numeric:tabular-nums;color:var(--ink)}
+main,header{margin:auto;width:min(1080px,92%)}
+header,.row{display:flex;align-items:center;justify-content:space-between;gap:8px;flex-wrap:wrap}
+header{padding:18px 0;border-bottom:1px solid var(--line)}
+header strong{font-size:21px;letter-spacing:-.7px}
+.k{font-size:11px;text-transform:uppercase;color:var(--blue);font-weight:800;letter-spacing:1.15px}
+h1,h2,h3,p{margin:0}
+h1{font-size:clamp(30px,4vw,44px);line-height:1.12;letter-spacing:-1.4px;margin:25px 0 9px}
+h2{font-size:21px;letter-spacing:-.4px}h3{font-size:16px}
+p{color:var(--text)}.small,small{font-size:14px;color:var(--text)}
+.layout{display:grid;grid-template-columns:0.87fr 1.25fr;gap:19px;margin:23px 0;align-items:start}
+.panel{border:1px solid var(--line);border-radius:15px;overflow:hidden}
+.pad{padding:20px}
+.choices{display:flex;gap:6px;margin:12px 0}
+button,summary{font:inherit;font-size:14px;font-weight:700;color:var(--blue);cursor:pointer}
+button{flex:1;padding:9px 11px;border-radius:7px;border:1px solid #b5cadd;background:white}
+button:hover{background:var(--wash)}button[aria-pressed=true]{color:white;background:var(--blue);border-color:var(--blue)}
+button:focus-visible,summary:focus-visible{outline:3px solid #bb7d27;outline-offset:3px}
+hr{border:0;border-top:1px solid var(--line);margin:17px 0}
+table{width:100%;font-size:14px;border-collapse:collapse;margin:9px 0 14px}
+td,th{text-align:right;padding:7px 0 7px 6px;border-bottom:1px solid var(--line)}
+td:first-child,th:first-child{text-align:left;padding-left:0}th{font-weight:700;color:var(--text)}
+.grid{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:1px;background:#d6e6f0}
+.score{padding:16px 20px;background:var(--wash)}
+.score strong{display:block;font-size:clamp(28px,3.7vw,41px);letter-spacing:-1px;color:var(--blue);line-height:1.25}
+.effect{display:grid;grid-template-columns:190px 1fr 72px;align-items:center;font-size:14px;line-height:1.25;min-height:26px;gap:8px}
+.effect b{text-align:right}.axis{position:relative;height:100%;background:linear-gradient(to right,transparent calc(50% - .5px),#c5d4e3 calc(50% - .5px),#c5d4e3 calc(50% + .5px),transparent calc(50% + .5px))}
+.axis i{position:absolute;top:calc(50% - 4px);height:8px;border-radius:2px}
+.sum{padding:10px 0;border-top:1px solid var(--line);margin-top:8px}
+#bars{margin-top:11px}
+details{margin-top:10px}
+code{white-space:pre-wrap;overflow-wrap:anywhere;display:block;background:var(--wash);padding:10px;font-size:13px}
+footer{padding:20px 0 30px;border-top:1px solid var(--line)}
+@media(max-width:870px){.layout{grid-template-columns:auto}header,main{max-width:620px}}
+@media(max-width:520px){.pad{padding:14px}.score{padding:12px 6px}.score strong{font-size:21px}.choices button{padding:8px 4px}.effect{grid-template-columns:minmax(104px,1.15fr) 1fr 61px;font-size:12px;min-height:32px;gap:5px}.score h3{font-size:14px}small,.small,button,table{font-size:13px}}
+</style>
+</head>
+<body>
+<header><strong>CrohnTwin</strong><span class="k">Paired study · Research only</span></header>
+<main>
+<h1>What do two tissue sites add?</h1>
+<p>Explore how the model estimates postoperative endoscopic recurrence in Crohn’s disease. All three profiles are invented. This page accepts no patient data.</p>
+<div class="layout">
+<section class="panel pad">
+<div class="k">Hypothetical inputs</div>
+<h2>Choose a fixed example</h2>
+<div class="choices" role="group" aria-label="Hypothetical example">
+<button id="a">Profile A</button><button id="b">Profile B</button><button id="c">Profile C</button>
+</div>
+<p id="story" class="small"></p>
+<hr>
+<h3>Clinical inputs</h3>
+<div class="row"><span id="sex"></span><span id="smoke"></span></div>
+<hr>
+<h3>Four modules per surgical site</h3>
+<table>
+<thead><tr><th>Gene module</th><th>Inflamed</th><th>Margin</th></tr></thead>
+<tbody id="inputs"></tbody>
+</table>
+<p class="small">M0I is the inflamed ileal specimen. M0M is the resection margin from the same surgery. A higher score means higher average gene ranks within that specimen.</p>
+<details><summary>What do the modules represent?</summary>
+<p class="small">Interferon response and innate inflammation describe immune signals. Epithelial barrier concerns the intestinal lining. Matrix remodeling concerns tissue structure and repair. These are expression summaries, not direct measurements of function.</p></details>
+</section>
+<section class="panel">
+<div class="grid" aria-live="polite">
+<div class="score"><h3>E2 · Clinical</h3><strong id="p2"></strong><small>2 inputs</small></div>
+<div class="score"><h3>E5 · Tissue</h3><strong id="p5"></strong><small>8 modules</small></div>
+<div class="score"><h3>E7 · Combined</h3><strong id="p7"></strong><small>10 inputs</small></div>
+</div>
+<div class="pad">
+<h2>Why the estimate changed</h2>
+<p class="small" id="delta"></p>
+<div class="choices" role="group" aria-label="Explain model">
+<button id="e2">Explain E2</button><button id="e5">Explain E5</button><button id="e7">Explain E7</button>
+</div>
+<p class="small">Log-odds contributions. Left lowers the estimate. Right raises it. The intercept gives the starting point.</p>
+<div id="bars"></div>
+<div class="row sum"><strong id="z"></strong><strong id="total"></strong></div>
+<details id="math"><summary>Show exact calculation</summary>
+<p class="small">Male and yes are coded as 1. Female and no are coded as 0. Each term equals weight × ((input − training mean) / training standard deviation).</p>
+<code id="steps"></code></details>
+</div>
+</section>
+</div>
+<footer>
+<h2>Where the coefficients came from</h2>
+<p class="small" id="source"></p>
+<p class="small">The outcome was a follow-up Rutgeerts score of i2a, i2b, i3 or i4. In the full five-fold comparison, clinical AUROC was 0.5724, tissue-only AUROC was 0.5200 and both sites plus clinical AUROC was 0.6541. The E7 minus E2 difference was +0.0817 with a conditional 95% interval from −0.0036 to +0.1688. The inflamed site plus clinical model reached 0.6543.</p>
+<p class="small">The examples illustrate model arithmetic. The estimates have no observed outcomes and cannot support diagnosis, treatment or individual risk decisions.</p>
+</footer>
+</main>
+<script id="params" type="application/json">__DEMO_DATA__</script>
+<script>
+"use strict";
+const $=id=>document.getElementById(id), data=JSON.parse($("params").textContent);
+const modules=["Interferon response","Epithelial barrier","Innate inflammation","Matrix remodeling"];
+const labels=["Sex","Smoking",...modules.map(m=>"M0I · "+m),...modules.map(m=>"M0M · "+m)];
+const text=["Compare A and B to see the effect of changing only the tissue scores in this model.","B uses A’s clinical inputs and a different set of module scores. The E2 estimate stays fixed.","C keeps B’s module scores and changes both clinical inputs. E2 and E7 use those inputs. E5 stays fixed."];
+let selected=0, focus="E7";
+function estimate(x,f){
+  const terms=f.weights.map((w,i)=>w*((x[i]-f.mean[i])/f.scale[i]));
+  const z=terms.reduce((a,b)=>a+b,f.intercept);
+  return {terms,z,p:1/(1+Math.exp(-z))};
+}
+const pct=p=>(100*p).toFixed(1)+"%";
+function render(){
+  const x=data.examples[selected], f=data.models[focus], used=focus==="E5"?x.slice(2):x, result=estimate(used,f);
+  const names=focus==="E5"?labels.slice(2):labels;
+  const p2=estimate(x,data.models.E2).p, p7=estimate(x,data.models.E7).p;
+  ["a","b","c"].forEach((id,i)=>$(id).setAttribute("aria-pressed",String(i===selected)));
+  ["E2","E5","E7"].forEach(k=>$(k.toLowerCase()).setAttribute("aria-pressed",String(k===focus)));
+  $("story").textContent=text[selected];
+  $("sex").textContent="Sex · "+(x[0]?"Male":"Female");
+  $("smoke").textContent="Smoking · "+(x[1]?"Yes":"No");
+  $("inputs").innerHTML=modules.map((m,i)=>"<tr><td>"+m+"</td><td>"+x[i+2].toFixed(2)+"</td><td>"+x[i+6].toFixed(2)+"</td></tr>").join("");
+  $("p5").textContent=pct(estimate(x.slice(2),data.models.E5).p);$("p2").textContent=pct(p2);$("p7").textContent=pct(p7);
+  $("delta").textContent="E7 is "+Math.abs(100*(p7-p2)).toFixed(1)+" percentage points "+(p7>p2?"above":"below")+" E2. The two fits also use different clinical weights and intercepts.";
+  const vals=[f.intercept,...result.terms], scale=Math.max(...vals.map(Math.abs));
+  $("bars").innerHTML=vals.map((v,i)=>{
+    const w=48*Math.abs(v)/scale;
+    return '<div class="effect"><span>'+(i?names[i-1]:"Intercept")+'</span><span class="axis"><i style="width:'+w+'%;left:'+(v<0?50-w:50)+'%;background:'+(v<0?'var(--rust)':'var(--blue)')+'"></i></span><b>'+(v<0?'−':'+')+Math.abs(v).toFixed(4)+'</b></div>';
+  }).join("");
+  $("z").textContent="Log-odds "+result.z.toFixed(4);$("total").textContent=focus+" · "+pct(result.p);
+  $("steps").textContent=result.terms.map((v,i)=>names[i]+"\n"+f.weights[i]+" × (("+used[i]+" − "+f.mean[i]+") / "+f.scale[i]+") = "+v).join("\n\n")+"\n\nIntercept + contributions\n"+vals.map((v,i)=>i?"+ ("+v+")":String(v)).join("\n")+"\n= "+result.z+"\n\n1 / (1 + exp(−log-odds)) = "+result.p;
+}
+$("source").textContent="GSE186582 · 139 paired participants, 78 events. These L2 logistic models use the first outer training fold of the primary partition (seed 411). Each fit used "+data.n+" people. Four inner folds selected C = "+data.models.E2.C+" for E2, C = "+data.models.E5.C+" for E5 and C = "+data.models.E7.C+" for E7.";
+["a","b","c"].forEach((id,i)=>$(id).onclick=()=>{selected=i;render()});
+["E2","E5","E7"].forEach(k=>$(k.toLowerCase()).onclick=()=>{focus=k;render()});
+render();
+</script>
+</body></html>

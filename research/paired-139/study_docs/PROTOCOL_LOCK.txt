@@ -1,0 +1,4 @@
+Protocol file: 10_PAIRED_TISSUE_RESEARCH_PROTOCOL.md
+SHA-256: bc59f14b47bb0bd95b5742c54eaca4518ac5890c25fa2c12543bdfed829b3cbc
+Locked (UTC): 2026-12-14T18:46:38Z
+No paired-tissue model had been fitted at this time.

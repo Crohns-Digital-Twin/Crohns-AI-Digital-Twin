@@ -1,0 +1,22 @@
+# Keep private inputs, outputs and model-bearing HTML outside the public study.
+__pycache__/
+.venv/
+*.gz
+*.tgz
+*.zip
+*.pkl
+*.joblib
+*.npz
+*.npy
+*.html
+!paired_study/demo_template.html
+*.csv
+!paired_study/results/paired_runs.csv
+!paired_study/results/paired_contrasts.csv
+!paired_study/results/e5_runs.csv
+!study_docs/metrics_primary_partition.csv
+!study_docs/paired_differences.csv
+!study_docs/repeated_cv_summary.csv
+!study_docs/repeated_cv.csv
+private/
+local_outputs/
