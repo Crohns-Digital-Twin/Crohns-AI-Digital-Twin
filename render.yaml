@@ -1,0 +1,16 @@
+services:
+  - type: web
+    name: crohntwin-nu-v3
+    runtime: python
+    plan: free
+    region: frankfurt
+    rootDir: CrohnTwin_V3/hosted
+    autoDeployTrigger: "off"
+    buildCommand: python -m pip install -r requirements.txt
+    startCommand: python -m uvicorn service:app --host 0.0.0.0 --port $PORT --workers 1 --no-access-log --lifespan off --ws none --no-proxy-headers
+    healthCheckPath: /healthz
+    envVars:
+      - key: PYTHON_VERSION
+        value: "3.12.12"
+      - key: CT_STUDY
+        sync: false

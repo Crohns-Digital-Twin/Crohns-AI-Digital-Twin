@@ -12,6 +12,8 @@ python3 -m http.server 8000 --directory docs
 
 For an admin-maintained static site, select **Settings → Pages → Deploy from a branch → main → /docs**. No server or participant records are needed for this version.
 
+For protected browser access, see [Private V3 study access](../hosted/README.md). The public build contains no study records.
+
 ## Try a case
 
 1. Pick a case or use the arrows. Baseline sorting uses the mixed surgery score. The private display identifies training and test cases.

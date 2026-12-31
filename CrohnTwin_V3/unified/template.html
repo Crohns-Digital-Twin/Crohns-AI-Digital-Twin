@@ -13,6 +13,8 @@
   <span class="subtitle">Postoperative follow-up</span>
   <div class="spacer"></div>
   <b id="mode"></b>
+  <button id="privateBtn" hidden aria-haspopup="dialog"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="4" y="10" width="16" height="11" rx="2"/><path d="M7 10V7a5 5 0 0 1 10 0v3M12 14v3"/></svg>Private study</button>
+  <button id="logout" hidden>Sign out</button>
   <button id="studyBtn" class="quiet">Study details</button>
   <button id="save" aria-label="Save figure as PNG"><svg viewBox="0 0 24 24"><path d="M3 15v5h18v-5M12 3v12m-5-5 5 5 5-5"/></svg>Save figure</button>
 </div></header>
@@ -68,6 +70,19 @@
 </div>
 <footer><span id="foot"></span><span>Research prototype only. Do not use for treatment decisions.</span></footer>
 </main>
+<dialog id="access" aria-labelledby="accessTitle" aria-describedby="accessInfo">
+ <form id="accessForm" method="dialog" autocomplete="off">
+  <h2 id="accessTitle">Private study</h2>
+  <p id="accessInfo">Review 196 research cases. Both V3 models run when you select a case. Keep the results private.</p>
+  <label for="accessCode">Study access code</label>
+  <input id="accessCode" type="password" autocomplete="off" autocapitalize="off" spellcheck="false" required autofocus aria-describedby="accessStatus" placeholder="Paste your code">
+  <p id="accessStatus" role="status"></p>
+  <div class="actions">
+   <button id="accessClose" type="button">Cancel</button>
+   <button id="accessSubmit" type="submit">Open study</button>
+  </div>
+ </form>
+</dialog>
 <dialog id="study"><div class="head"><h2>How to read this study</h2><button id="close">Close</button></div>
 <div class="copy">
  <h3>One score, three views</h3>

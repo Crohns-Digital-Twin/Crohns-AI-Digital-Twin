@@ -18,6 +18,30 @@ body,h2,p{margin:0}button,select{font:inherit;font-weight:600;font-size:13px;bor
 @media(max-width:865px){.mainGrid,.lower{grid-template-columns:1fr}.stage{min-height:clamp(315px,70vw,465px)}.track{flex-wrap:wrap}.visits{order:3;flex-basis:100%}.wrap{width:94%}.bar{gap:6px;flex-wrap:wrap;padding:10px 0}#caseInfo{order:5;flex:1 1 100%}.right{gap:10px}.track>div:first-child{min-width:0}.bar button{padding:5px 8px}#chart{height:152px}.rail{min-height:185px}.brand{font-size:19px}.brand svg{width:27px;height:27px}footer{flex-direction:column;align-items:start;gap:5px}}
 @media(max-width:640px){.visits{gap:3px}.visits button{flex:1;min-width:0;padding:5px;font-size:12px}.tabs button{padding-inline:9px}.picker button{padding:4px 10px}#controls>.spacer{display:none}#controls{justify-content:space-between;gap:7px}.picker{min-width:0}#mode{order:5;flex-basis:100%;font-size:11px}#patient{min-width:83px;font-size:12px}#sort{font-size:12px}.legend{font-size:11px;margin:0 12px}.legend>div{min-width:93px}.keys{font-size:11px;gap:10px}.tlegend{gap:10px}.scores{gap:6px;margin-inline:12px}.scores b{font-size:17px}.scores strong{font-size:27px}.scores span{font-size:11px}.head{gap:5px}.head h2{font-size:15px}.small button{font-size:11px;padding:5px 7px}.lower .head{flex-wrap:wrap}td,th{font-size:12px;padding:7px 4px}table{width:calc(100% - 20px);margin-inline:10px}#save svg{display:none}.bar button{font-size:12px}#chart{height:130px}#work{padding-bottom:0}}
 @media(max-width:385px){.bar{gap:2px}.brand{font-size:16px;gap:4px}.brand small{font-size:10px;padding:2px}.bar button{padding:5px}.head>button{font-size:11px;padding-inline:6px}.head h2{font-size:14px}.stage{min-height:308px}.head{padding-inline:9px}.scores strong{font-size:24px}.scores b{font-size:16px}#sort{max-width:127px}.legend{gap:9px}.copy th,.copy td{padding:4px 2px;font-size:11px}}
+#privateBtn,#logout{color:#056764;border-color:#a5cfca}
+#privateBtn:hover,#logout:hover{background:#e7f6f4}
+#access{width:min(420px,92%);max-width:none;padding:0;border:none;border-radius:16px;color:inherit;box-shadow:0 18px 65px #102e4733}
+#access::backdrop{background:#071e3499}
+#accessForm{padding:clamp(18px,5vw,26px)}
+#accessTitle{font-size:21px;letter-spacing:-.4px}
+#accessInfo{margin:6px 0 20px;color:#415b6a;line-height:1.55}
+#accessForm label{font-weight:600;font-size:13px}
+#accessCode{display:block;width:100%;border:1px solid #a4bbc6;border-radius:8px;margin:6px 0 9px;padding:11px 12px;font:inherit;font-size:16px;color:var(--blue)}
+#accessCode:focus{outline:3px solid #ceedeb;border-color:var(--teal)}
+#accessStatus{min-height:3em;color:var(--dim);font-size:13px;line-height:1.5}
+#accessStatus.error{color:#973719}
+#access .actions{display:flex;justify-content:flex-end;gap:10px;margin-top:20px}
+#access .actions button{min-height:40px;padding-inline:16px}
+#accessSubmit{background:var(--teal);border-color:var(--teal);color:white}
+#accessSubmit:hover{background:#065a60}
+@media(max-width:640px){
+  .bar:has(#privateBtn:not([hidden]),#logout:not([hidden])){display:grid;grid-template-columns:1fr auto;gap:6px}
+  .bar .spacer{display:none}
+  #privateBtn,#logout{grid-area:1/2;justify-self:end}
+  #mode{grid-area:2/1/3/3}
+  #studyBtn{justify-self:start}
+  #save{justify-self:end}
+}
 @media(prefers-reduced-motion:reduce){*{scroll-behavior:auto!important}}
 </style>
 </head>
@@ -27,6 +51,8 @@ body,h2,p{margin:0}button,select{font:inherit;font-weight:600;font-size:13px;bor
   <span class="subtitle">Postoperative follow-up</span>
   <div class="spacer"></div>
   <b id="mode"></b>
+  <button id="privateBtn" hidden aria-haspopup="dialog"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="4" y="10" width="16" height="11" rx="2"/><path d="M7 10V7a5 5 0 0 1 10 0v3M12 14v3"/></svg>Private study</button>
+  <button id="logout" hidden>Sign out</button>
   <button id="studyBtn" class="quiet">Study details</button>
   <button id="save" aria-label="Save figure as PNG"><svg viewBox="0 0 24 24"><path d="M3 15v5h18v-5M12 3v12m-5-5 5 5 5-5"/></svg>Save figure</button>
 </div></header>
@@ -82,6 +108,19 @@ body,h2,p{margin:0}button,select{font:inherit;font-weight:600;font-size:13px;bor
 </div>
 <footer><span id="foot"></span><span>Research prototype only. Do not use for treatment decisions.</span></footer>
 </main>
+<dialog id="access" aria-labelledby="accessTitle" aria-describedby="accessInfo">
+ <form id="accessForm" method="dialog" autocomplete="off">
+  <h2 id="accessTitle">Private study</h2>
+  <p id="accessInfo">Review 196 research cases. Both V3 models run when you select a case. Keep the results private.</p>
+  <label for="accessCode">Study access code</label>
+  <input id="accessCode" type="password" autocomplete="off" autocapitalize="off" spellcheck="false" required autofocus aria-describedby="accessStatus" placeholder="Paste your code">
+  <p id="accessStatus" role="status"></p>
+  <div class="actions">
+   <button id="accessClose" type="button">Cancel</button>
+   <button id="accessSubmit" type="submit">Open study</button>
+  </div>
+ </form>
+</dialog>
 <dialog id="study"><div class="head"><h2>How to read this study</h2><button id="close">Close</button></div>
 <div class="copy">
  <h3>One score, three views</h3>
@@ -2547,9 +2586,12 @@ function updateTicks(vp){
 <script>'use strict';
 // A case is resolved once per selection. No renderer fits or calibrates a model.
 (() => {
+// Enable only after verifying the deployed HTTPS service. Never read a host from a link.
+const STUDY_ORIGIN='';
 const $=id=>document.getElementById(id);
 const data=JSON.parse($('input').textContent);
-const live=data.mode==='live', demo=data.mode==='demo';
+const live=data.mode==='live';
+let demo=data.mode==='demo';
 const fmt=v=>v.toFixed(4);
 const months=[0,6,12,18,24];
 const steps=[...document.querySelectorAll('[data-step]')];
@@ -2570,7 +2612,7 @@ function fixtures(){
 }
 const cases=demo?fixtures():live?[]:data.cases;
 const byId=new Map(cases.map(p=>[p.id,p]));
-const index=live?data.index:cases.map(p=>({id:p.id,split:p.split,sample:p.sample,risk:p.models.mixed.updated[0]}));
+let index=live?data.index:cases.map(p=>({id:p.id,split:p.split,sample:p.sample,risk:p.models.mixed.updated[0]}));
 let model='mixed',lane='updated',step=1,active=null,seq=0,clock=null,gut=null,timeline=null;
 const picked=()=>active.models[model];
 const other=()=>lane==='updated'?'forecast':'updated';
@@ -2687,6 +2729,93 @@ function sortList(){
  if(order==='sample')list.sort((a,b)=>Number(b.sample)-Number(a.sample));
  $('patient').replaceChildren(...list.map(p=>new Option(p.id,p.id)));
 }
+// The server authorizes each request. Only this tab holds the short-lived session.
+let session='',deadline=0,expiry=null,login=null,pending=null,signedOut=false;
+const access=$('access'),code=$('accessCode');
+function post(route,token,body,options){
+ return fetch(STUDY_ORIGIN+'/v1/'+route,{
+   method:'POST',credentials:'omit',redirect:'error',cache:'no-store',referrerPolicy:'no-referrer',
+   headers:{'Content-Type':'application/json',Authorization:'Bearer '+token},
+   body:JSON.stringify(body),...options
+ });
+}
+function endSession(){
+ if(!session)return;
+ post('logout',session,{},{keepalive:true}).catch(()=>{});
+ signedOut=true;session='';active=null;index=[];++seq;
+ clearTimeout(expiry);pending?.abort();stop();
+ document.body.replaceChildren();
+}
+function signOut(){
+ endSession();location.reload();
+}
+function cancelLogin(){
+ login?.abort();login=null;code.value='';
+ code.disabled=$('accessSubmit').disabled=false;
+}
+function showAccessNote(message,error=false){
+ txt('accessStatus',message);$('accessStatus').classList.toggle('error',error);
+}
+function validateSession(reply){
+ const items=reply.index;
+ return typeof reply.token==='string'&&reply.token.length>0&&
+   Number.isFinite(reply.expires_in)&&reply.expires_in>0&&
+   Array.isArray(items)&&items.length===196&&new Set(items.map(p=>p.id)).size===items.length&&
+   items.every(p=>typeof p.id==='string'&&p.id&&['train','test'].includes(p.split)&&
+     typeof p.sample==='boolean'&&Number.isFinite(p.risk));
+}
+function openStudy(reply){
+ session=reply.token;index=reply.index;demo=false;
+ const duration=Math.min(reply.expires_in,1800)*1000;
+ deadline=Date.now()+duration;expiry=setTimeout(signOut,duration);
+ access.close();$('privateBtn').hidden=true;$('logout').hidden=false;
+ $('sort').add(new Option('Test cases first','test'),3);$('sort').value='id';
+ model='mixed';lane='updated';step=1;
+ showMode();
+ sortList();
+ selectCase((index.find(item=>item.split==='test'&&item.sample)||index[0]).id);
+}
+$('privateBtn').hidden=!(demo&&STUDY_ORIGIN);
+$('privateBtn').onclick=()=>{
+ stop();showAccessNote('This tab keeps your session in memory for up to 30 minutes. Sign out when you finish.');
+ access.showModal();code.focus();
+};
+$('accessClose').onclick=()=>access.close();
+access.onclose=cancelLogin;
+$('logout').onclick=signOut;
+$('accessForm').onsubmit=async e=>{
+ e.preventDefault();
+ if(login||!access.open||!demo||!STUDY_ORIGIN)return;
+ if(!/^[A-Za-z0-9_-]{43}$/.test(code.value.trim())){
+   showAccessNote('Paste the complete 43-character code supplied by your study team.',true);
+   code.focus();code.select();return;
+ }
+ const request=login=new AbortController();
+ const timer=setTimeout(()=>request.abort(),90000);
+ code.disabled=$('accessSubmit').disabled=true;
+ showAccessNote('Connecting to the study server… The first visit after a break can take about a minute.');
+ try{
+   const response=post('session',code.value.trim(),{},{signal:request.signal});
+   code.value='';
+   const r=await response;
+   if(login!==request||!access.open)return;
+   if(r.status===401||r.status===403)return showAccessNote('Access denied. Check the code with your study team and try again.',true);
+   if(r.status===429)return showAccessNote('Too many attempts. Please wait a few minutes and try again.',true);
+   if(!r.ok)throw Error();
+   const reply=await r.json();
+   if(login!==request||!access.open)return;
+   if(!validateSession(reply))throw Error();
+   openStudy(reply);
+ }catch{
+   if(login===request)showAccessNote('The study server is unavailable. Wait a minute, then enter your code again.',true);
+ }finally{
+   clearTimeout(timer);
+   if(login===request){cancelLogin();if(access.open)code.focus()}
+ }
+};
+window.addEventListener('pagehide',()=>{cancelLogin();endSession()});
+window.addEventListener('pageshow',()=>{if(signedOut)location.reload()});
+document.addEventListener('visibilitychange',()=>{if(session&&Date.now()>=deadline)signOut()});
 function validCase(row,id){
  if(!row||row.id!==id||typeof row.sample!=='boolean')return false;
  return ['mixed','clinical'].every(k=>{
@@ -2701,10 +2830,28 @@ async function selectCase(id){
  $('root').dataset.ready='no';$('save').disabled=true;$('patient').value=id;
  try{
    let row;
-   if(live){
+   if(session||live){
      $('work').hidden=true;$('notice').hidden=false;txt('notice','Running both V3 models…');txt('caseInfo','');
-     const i=index.findIndex(a=>a.id===id),r=await fetch('case?i='+i,{cache:'no-store'});
-     if(!r.ok)throw Error('Run failed');row=await r.json();
+     if(session){
+       if(Date.now()>=deadline)return signOut();
+       pending?.abort();
+       const controller=pending=new AbortController();
+       const timer=setTimeout(()=>controller.abort(),90000);
+       try{
+         const r=await post('case',session,{id},{signal:controller.signal});
+         if(request!==seq)return;
+         if(r.status===401||r.status===403)return signOut();
+         if(!r.ok)throw Error();
+         row=await r.json();
+         const info=index.find(p=>p.id===id);
+         if(!info||row.split!==info.split||row.sample!==info.sample)throw Error();
+       }finally{
+         clearTimeout(timer);if(pending===controller)pending=null;
+       }
+     }else{
+       const i=index.findIndex(a=>a.id===id),r=await fetch('case?i='+i,{cache:'no-store'});
+       if(!r.ok)throw Error('Run failed');row=await r.json();
+     }
    }else row=byId.get(id);
    if(request!==seq)return;
    if(!validCase(row,id))throw Error('Invalid result');
@@ -2713,7 +2860,7 @@ async function selectCase(id){
    explanation();redraw();$('save').disabled=!gut;$('root').dataset.ready='yes';
  }catch(e){
    if(request!==seq)return;active=null;$('work').hidden=true;$('notice').hidden=false;
-   txt('notice','Unable to verify this case. Check the model files and V3 exports, then retry.');$('root').dataset.ready='error';
+   txt('notice',session?'Unable to verify this result. Please wait a moment, then select Run model to retry.':'Unable to verify this case. Check the model files and V3 exports, then retry.');$('root').dataset.ready='error';
  }
 }
 function move(d){
@@ -2743,7 +2890,7 @@ $('expand').onclick=()=>{
 $('studyBtn').onclick=()=>{stop();$('study').showModal()};$('close').onclick=()=>$('study').close();
 document.addEventListener('keydown',e=>{
  if(e.key==='Escape'&&card.classList.contains('big'))$('expand').click();
- if(!active||$('study').open||e.target.tagName==='SELECT')return;
+ if(!active||$('study').open||access.open||e.target.tagName==='SELECT')return;
  if(e.key==='ArrowLeft'||e.key==='ArrowRight')jump(Math.max(0,Math.min(4,step+(e.key==='ArrowLeft'?-1:1))));
 });
 function saveFigure(){
@@ -2769,11 +2916,15 @@ function saveFigure(){
 }
 $('save').onclick=()=>{requestAnimationFrame(()=>requestAnimationFrame(saveFigure))};
 let initialized=false;
-txt('mode',demo?'Synthetic demo':live?'Private · live V3':'Private · V3 replay');
-$('mode').classList.toggle('example',demo);
-txt('origin',demo?'The public demonstration uses fictional scores. It does not contain patient records or run a model.':live?'Python runs both estimators on case selection. The mixed trajectories must agree with both archived exports before display.':'This file contains scores from a completed V3 run and baseline explanations. It does not rerun Python. Keep this file private.');
-txt('foot',demo?'Illustrative scores only. The study metrics are reported separately.':(live?'Live Python inference':'Saved Python outputs')+' · '+index.length+' cases · Keep private');
-$('run').hidden=!live;
+function showMode(){
+ const running=live||!!session;
+ txt('mode',demo?'Synthetic demo':running?'Private · live V3':'Private · V3 replay');
+ $('mode').classList.toggle('example',demo);
+ txt('origin',session?'The study server runs both fitted V3 models in Python using compact projections of the study inputs. Select Run model to repeat the calculation for the current case.':demo?'The public demonstration uses fictional scores. It does not contain patient records or run a model.':live?'Python runs both estimators on case selection. The mixed trajectories must agree with both archived exports before display.':'This file contains scores from a completed V3 run and baseline explanations. It does not rerun Python. Keep this file private.');
+ txt('foot',demo?'Illustrative scores only. The study metrics are reported separately.':(running?'Live Python inference':'Saved Python outputs')+' · '+index.length+' cases · Keep private');
+ $('run').hidden=!running;
+}
+showMode();
 $('sort').title='Baseline ordering uses the mixed model at surgery';
 if(demo)$('sort').querySelector('[value="test"]').remove();
 sortList();selectCase(data.start||index[0].id);

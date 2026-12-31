@@ -1,0 +1,10 @@
+*
+!.gitignore
+!README.md
+!requirements.txt
+!model.py
+!project_v3.py
+!seal_study.py
+!service.py
+!test_service.py
+!verify_hosted.py
