@@ -2,7 +2,11 @@
 // A case is resolved once per selection. No renderer fits or calibrates a model.
 (() => {
 // Enable only after verifying the deployed HTTPS service. Never read a host from a link.
-const STUDY_ORIGIN='';
+const STUDY_ORIGIN='https://crohntwin-v3-api-production.up.railway.app';
+const canOpenStudy=!!STUDY_ORIGIN&&(
+ location.origin==='https://crohns-digital-twin.github.io'||
+ (location.hostname==='127.0.0.1'&&STUDY_ORIGIN.startsWith('http://127.0.0.1:'))
+);
 const $=id=>document.getElementById(id);
 const data=JSON.parse($('input').textContent);
 const live=data.mode==='live';
@@ -161,8 +165,10 @@ function endSession(){
  clearTimeout(expiry);pending?.abort();stop();
  document.body.replaceChildren();
 }
-function signOut(){
- endSession();location.reload();
+function signOut(expired=false){
+ endSession();
+ if(expired===true)history.replaceState(null,'',location.pathname+'#sign-in');
+ location.reload();
 }
 function cancelLogin(){
  login?.abort();login=null;code.value='';
@@ -182,7 +188,7 @@ function validateSession(reply){
 function openStudy(reply){
  session=reply.token;index=reply.index;demo=false;
  const duration=Math.min(reply.expires_in,1800)*1000;
- deadline=Date.now()+duration;expiry=setTimeout(signOut,duration);
+ deadline=Date.now()+duration;expiry=setTimeout(()=>signOut(true),duration);
  access.close();$('privateBtn').hidden=true;$('logout').hidden=false;
  $('sort').add(new Option('Test cases first','test'),3);$('sort').value='id';
  model='mixed';lane='updated';step=1;
@@ -190,17 +196,22 @@ function openStudy(reply){
  sortList();
  selectCase((index.find(item=>item.split==='test'&&item.sample)||index[0]).id);
 }
-$('privateBtn').hidden=!(demo&&STUDY_ORIGIN);
+$('privateBtn').hidden=!(demo&&canOpenStudy);
 $('privateBtn').onclick=()=>{
- stop();showAccessNote('This tab keeps your session in memory for up to 30 minutes. Sign out when you finish.');
+ stop();showAccessNote('Sessions last up to 30 minutes. After inactivity, you may need to enter the code again. Sign out when you finish.');
  access.showModal();code.focus();
 };
 $('accessClose').onclick=()=>access.close();
 access.onclose=cancelLogin;
-$('logout').onclick=signOut;
+$('logout').onclick=()=>signOut();
+if(demo&&canOpenStudy&&location.hash==='#sign-in'){
+ history.replaceState(null,'',location.pathname);
+ $('privateBtn').click();
+ showAccessNote('Your session ended. Enter your code to reopen the private study. The examples behind this window are fictional.');
+}
 $('accessForm').onsubmit=async e=>{
  e.preventDefault();
- if(login||!access.open||!demo||!STUDY_ORIGIN)return;
+ if(login||!access.open||!demo||!canOpenStudy)return;
  if(!/^[A-Za-z0-9_-]{43}$/.test(code.value.trim())){
    showAccessNote('Paste the complete 43-character code supplied by your study team.',true);
    code.focus();code.select();return;
@@ -230,7 +241,7 @@ $('accessForm').onsubmit=async e=>{
 };
 window.addEventListener('pagehide',()=>{cancelLogin();endSession()});
 window.addEventListener('pageshow',()=>{if(signedOut)location.reload()});
-document.addEventListener('visibilitychange',()=>{if(session&&Date.now()>=deadline)signOut()});
+document.addEventListener('visibilitychange',()=>{if(session&&Date.now()>=deadline)signOut(true)});
 function validCase(row,id){
  if(!row||row.id!==id||typeof row.sample!=='boolean')return false;
  return ['mixed','clinical'].every(k=>{
@@ -248,14 +259,14 @@ async function selectCase(id){
    if(session||live){
      $('work').hidden=true;$('notice').hidden=false;txt('notice','Running both V3 models…');txt('caseInfo','');
      if(session){
-       if(Date.now()>=deadline)return signOut();
+       if(Date.now()>=deadline)return signOut(true);
        pending?.abort();
        const controller=pending=new AbortController();
        const timer=setTimeout(()=>controller.abort(),90000);
        try{
          const r=await post('case',session,{id},{signal:controller.signal});
          if(request!==seq)return;
-         if(r.status===401||r.status===403)return signOut();
+         if(r.status===401||r.status===403)return signOut(true);
          if(!r.ok)throw Error();
          row=await r.json();
          const info=index.find(p=>p.id===id);
