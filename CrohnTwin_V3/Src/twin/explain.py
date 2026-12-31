@@ -118,6 +118,6 @@ def explain_state(engine, clinical_row: np.ndarray, expression_row: np.ndarray,
     """Explain the risk of one (clinical, expression) state through a RiskEngine."""
     if engine.linear_ is None:
         raise RuntimeError("RiskEngine is not fitted")
-    x = np.concatenate([np.asarray(clinical_row, float).ravel(),
-                        np.asarray(expression_row, float).ravel()])
+    # Attribute the same columns, in the same order, as the risk prediction.
+    x = engine._stack(np.ravel(clinical_row), np.ravel(expression_row))[0]
     return linear_shap(engine.linear_, x, top_k=top_k)

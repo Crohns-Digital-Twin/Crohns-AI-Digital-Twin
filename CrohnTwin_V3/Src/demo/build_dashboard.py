@@ -100,7 +100,7 @@ TEMPLATE = r"""<!DOCTYPE html>
 <header>
   <div class="brand">
     <h1>Crohn Digital Twin</h1>
-    <span class="sub">postoperative recurrence, time-stepping twin, cited explanation, IBDMDB visit layer</span>
+    <span class="sub">Stored research scores · 156 training and 40 test cases · separate IBDMDB cohort</span>
   </div>
   <nav id="tabs" role="tablist">
     <button role="tab" data-tab="overview" aria-selected="true">1 · Cohort</button>
@@ -144,9 +144,8 @@ TEMPLATE = r"""<!DOCTYPE html>
           weighted that patient the way it did, and the cited statement.</p>
         <p>Tab 3 is the second cohort (IBDMDB/HMP2) where patients have up to 23 real visits,
           which is what the surgical cohort lacks.</p>
-        <p>Tab 4 is the honest performance panel, including where the model fails.</p>
-        <p class="small muted">Everything on this page is computed from the data in the
-          project; no number here is illustrative.</p>
+        <p>Tab 4 compares model performance on the held-out group and in cross-validation.</p>
+        <p class="small muted">This retrospective display includes known outcomes. Simulated visits are model outputs.</p>
       </div>
     </div>
   </section>
@@ -165,17 +164,16 @@ TEMPLATE = r"""<!DOCTYPE html>
         <h2 id="patient-title">Patient</h2>
         <div id="patient-tags" style="margin:6px 0 10px"></div>
         <div class="kpi" id="patient-kpis"></div>
-        <h3>Visits, assimilated lane</h3>
+        <h3>Visits on the updated path</h3>
         <div class="scroll"><table id="patient-visits"></table></div>
       </div>
       <div class="card">
         <h2>The twin across visits</h2>
-        <p class="small muted">Solid = the visit was actually sampled. Dashed = the visit was
-          rolled forward by the transition model. Past month 6 everything is simulated.</p>
+        <p class="small muted">The solid line uses a month 6 sample when available. That score reads the outcome visit. The dashed line forecasts from surgery. All later visits are simulated.</p>
         <div id="patient-trajectory"></div>
         <div class="legend">
-          <span><i style="background:var(--obs)"></i>assimilated (observed sample)</span>
-          <span><i style="background:var(--sim)"></i>simulated (transition model)</span>
+          <span><i style="background:var(--obs)"></i>updated path</span>
+          <span><i style="background:var(--sim)"></i>model-only follow-up</span>
         </div>
       </div>
     </div>
@@ -208,13 +206,12 @@ TEMPLATE = r"""<!DOCTYPE html>
       <div class="card">
         <h2>The longitudinal cohort</h2>
         <p class="small muted">IBDMDB / HMP2, Crohn's patients with a metagenome, Harvey-Bradshaw
-          index recorded at each visit.</p>
+          index recorded when available.</p>
         <div class="kpi" id="micro-kpis"></div>
       </div>
       <div class="card">
         <h2>What the microbiome channel adds</h2>
-        <p class="small muted">Grouped cross-validation by patient. Adding the microbiome makes
-          next-visit prediction worse, so it is a displayed state, not a predictor.</p>
+        <p class="small muted">Next-visit comparison in 52 people. Patient groups were separated in validation, but preprocessing used all groups. Treat this comparison as exploratory.</p>
         <div id="micro-channels"></div>
       </div>
     </div>
@@ -225,9 +222,7 @@ TEMPLATE = r"""<!DOCTYPE html>
         <span class="small muted" id="micro-note"></span>
       </div>
       <h2 id="micro-title">Visit trajectory</h2>
-      <p class="small muted">Dots are the measured HBI. The dashed line is the prediction made at
-        the previous visit, so it is always one visit ahead. The grey band marks the last real
-        visit; points to its right are the twin rolling forward.</p>
+      <p class="small muted">Dots show measured HBI. The dashed line illustrates next-visit estimates. The two points beyond the final measurement repeat one estimate.</p>
       <div id="micro-trajectory"></div>
       <div class="legend">
         <span><i style="background:var(--obs)"></i>observed HBI</span>
@@ -244,15 +239,12 @@ TEMPLATE = r"""<!DOCTYPE html>
       <div class="card">
         <h2>Recurrence risk engine</h2>
         <div class="scroll"><table id="risk-table"></table></div>
-        <p class="small muted" style="margin-top:10px">Repeated 5-fold x 3 cross-validation over
-          all 204 patients; the hold-out is a single 80/20 split and at n=40 it is noise-dominated.</p>
+        <p class="small muted" style="margin-top:10px">Three rounds of five-fold cross-validation used all 196 eligible participants. A separate fit used 156 for training and 40 for testing. The mixed model used C = 1 in cross-validation and C = 0.01 in the hold-out fit.</p>
       </div>
       <div class="card">
         <h2>Time-stepping</h2>
         <div class="scroll"><table id="transition-table"></table></div>
-        <p class="small muted" style="margin-top:10px">The transition model beats carrying the
-          surgery profile forward, but not the population mean profile, and after one simulated
-          step every patient drifts to about the same risk.</p>
+        <p class="small muted" style="margin-top:10px">The archived mean uses the test set. The training-mean reference scored 0.3059, lower than the transition error. Month 6 measurements are concurrent with the outcome. Only the simulated follow-up is a forecast.</p>
       </div>
     </div>
     <div class="grid cols-2" style="margin-top:16px">
@@ -578,8 +570,8 @@ function renderPatient(p){
   document.getElementById('patient-kpis').innerHTML = `
     <div><div class="v">${fmt(p.risk)}</div><div class="k">risk at surgery</div></div>
     <div><div class="v">${fmt(median)}</div><div class="k">cohort median</div></div>
-    <div><div class="v">${fmt(p.assimilated[p.assimilated.length-1].risk)}</div><div class="k">risk at month 24 (assimilated lane)</div></div>
-    <div><div class="v">${fmt(p.simulated[p.simulated.length-1].risk)}</div><div class="k">risk at month 24 (simulated lane)</div></div>`;
+    <div><div class="v">${fmt(p.assimilated[p.assimilated.length-1].risk)}</div><div class="k">simulated month 24 · updated path</div></div>
+    <div><div class="v">${fmt(p.simulated[p.simulated.length-1].risk)}</div><div class="k">simulated month 24 · model-only path</div></div>`;
 
   table(document.getElementById('patient-visits'),
     [{label:'month',num:true},{label:'visit'},{label:'state'},{label:'risk',num:true},
@@ -689,26 +681,22 @@ function renderPerformance(){
   const sv = t.simulation_value_on_heldout_pairs || {};
 
   document.getElementById('honest-banner').innerHTML =
-    `<strong>The headline, stated plainly:</strong> the gene block does not beat gender and
-     smoking. Cross-validated AUC is ${fmt(rg.repeated_cv_auc_all_patients.mean_auc,3)} with
-     100 genes against ${fmt(co.repeated_cv_auc_all_patients.mean_auc,3)} for the two clinical
-     variables alone. The twin is useful for following a patient over time, not for a confident
-     single prediction.`;
+    `<strong>Model comparison.</strong> Cross-validated AUC was ${fmt(rg.repeated_cv_auc_all_patients.mean_auc,3)} for the mixed model and ${fmt(co.repeated_cv_auc_all_patients.mean_auc,3)} for the two clinical inputs. The mixed hold-out fit retained smoking and 99 genes. The scores are exploratory.`;
 
   table(document.getElementById('risk-table'),
     [{label:'model'},{label:'repeated-CV AUC',num:true},{label:'hold-out AUC',num:true},
      {label:'hold-out 95% CI',num:true}],
-    [['clinical + 100 genes', fmt(rg.repeated_cv_auc_all_patients.mean_auc,3),
+    [['mixed (hold-out fit: smoking + 99 genes)', fmt(rg.repeated_cv_auc_all_patients.mean_auc,3),
       fmt(rg.holdout_auc,3), `${fmt(rg.holdout_auc_95ci[0],2)}–${fmt(rg.holdout_auc_95ci[1],2)}`],
-     ['clinical only (gender, smoking)', fmt(co.repeated_cv_auc_all_patients.mean_auc,3),
+     ['clinical only (sex and smoking)', fmt(co.repeated_cv_auc_all_patients.mean_auc,3),
       fmt(co.holdout_auc,3), '–'],
-     ['<span class="muted">n patients</span>', rg.n_train+'+'+rg.n_test, '', '']]);
+     ['<span class="muted">training + test</span>', rg.n_train+'+'+rg.n_test, '', '']]);
 
   table(document.getElementById('transition-table'),
     [{label:'quantity'},{label:'value',num:true}],
     [['training pairs / held-out pairs', `${tr.n_train_pairs} / ${tr.n_test_pairs}`],
      ['forecast error (mean abs, profile)', fmt(tr.heldout.mean_abs_error,3)],
-     ['population-mean profile error', fmt(tr.heldout.baseline_mean_abs_error,3)],
+     ['test-mean error (historical only)', fmt(tr.heldout.baseline_mean_abs_error,3)],
      ['carry surgery profile forward', fmt(tr.heldout.persistence_mean_abs_error,3)],
      ['patient-specific correlation', fmt(tr.heldout.centred_r_forecast,3)],
      ['same, carrying profile forward', fmt(tr.heldout.centred_r_persistence,3)],

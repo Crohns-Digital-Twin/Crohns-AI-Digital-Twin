@@ -20,6 +20,7 @@ def retriever():
     return Retriever()
 
 
+@pytest.mark.study_data
 def test_corpus_records_are_verified(retriever):
     assert len(retriever.docs) > 50
     # the corpus is filtered for abstracts, but every one of them must be marked
@@ -27,6 +28,7 @@ def test_corpus_records_are_verified(retriever):
     assert any(d["verified"] for d in retriever.docs)
 
 
+@pytest.mark.study_data
 def test_every_cited_passage_mentions_its_feature(retriever):
     for feature, aliases in (("smoking", ("smoking", "smoker", "cigarette")),
                              ("gender", ("sex", "male", "female"))):
@@ -36,11 +38,13 @@ def test_every_cited_passage_mentions_its_feature(retriever):
             assert passage.verified
 
 
+@pytest.mark.study_data
 def test_no_citation_without_a_feature_mention(retriever):
     # a made-up feature must not produce evidence
     assert retriever.evidence("ZZZNOTAGENE", ("ZZZNOTAGENE",), k=3) == []
 
 
+@pytest.mark.study_data
 def test_statement_cites_only_verified_records(retriever):
     explanation = PatientExplanation(
         risk=0.62, logit=0.5, base_logit=-0.1,
@@ -58,6 +62,7 @@ def test_statement_cites_only_verified_records(retriever):
     assert "NOSUCHGENE" in out["ungrounded_features"]
 
 
+@pytest.mark.study_data
 def test_statement_says_so_when_nothing_can_be_grounded(retriever):
     explanation = PatientExplanation(
         risk=0.4, logit=-0.4, base_logit=-0.1,

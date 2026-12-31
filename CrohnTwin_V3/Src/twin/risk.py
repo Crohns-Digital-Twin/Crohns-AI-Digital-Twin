@@ -180,10 +180,11 @@ class RiskEngine:
 
     # -------------------------------------------------------------- predict
     def _stack(self, X_clinical, X_expression) -> np.ndarray:
-        return np.hstack([
-            np.atleast_2d(np.asarray(X_clinical, float)),
-            np.atleast_2d(np.asarray(X_expression, float)),
-        ])
+        # The simulator retains expression for transitions even in clinical mode.
+        clinical = np.atleast_2d(np.asarray(X_clinical, float))
+        if not self.use_genes:
+            return clinical
+        return np.hstack([clinical, np.atleast_2d(np.asarray(X_expression, float))])
 
     def predict_proba(self, X_clinical, X_expression) -> np.ndarray:
         assert self.pipeline_ is not None, "RiskEngine is not fitted"
