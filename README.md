@@ -1,5 +1,11 @@
 # Crohn’s AI Digital Twin
 
+[Open the unified viewer file](docs/index.html) · [Launch instructions](CrohnTwin_V3/unified/) · [Verification results](CrohnTwin_V3/Evidence/unified_checks.txt)
+
+**Try CrohnTwin.** Open the viewer file above, click **Download raw file**, then open the saved HTML. The public UI combines interactive bowel anatomy, the visit timeline and a score dashboard. Four fictional cases let you explore the controls offline. The guide also explains how to run it online in GitHub Codespaces.
+
+**For the team.** The private Python mode runs both V3 models. The viewer uses V3 scores throughout. The former anatomical viewer supplied the geometry only. No original study cases, fitted models or private screenshots are included in the demo.
+
 [Explore the V3 project](CrohnTwin_V3/) · [Run the tests](CrohnTwin_V3/#run-the-tests) · [Review the evaluation](CrohnTwin_V3/Evidence/)
 
 This research prototype estimates a six-month postoperative recurrence score using information available at surgery. It compares a clinical reference with a model that screens clinical and gene expression features. The 3D timeline distinguishes a forecast from a path updated with a follow-up sample when available.

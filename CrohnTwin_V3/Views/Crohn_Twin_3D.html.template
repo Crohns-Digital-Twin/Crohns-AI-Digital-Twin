@@ -80,7 +80,7 @@
   <div class="kv"><span>visit</span><b id="kVisit">-</b></div>
   <div class="kv"><span>months after surgery</span><b id="kMonth">-</b></div>
   <div class="kv"><span>visit source</span><b id="kSource">-</b></div>
-  <div class="kv"><span>change since last visit</span><b id="kDelta">-</b></div>
+  <div class="kv"><span title="Calculated from four-decimal scores before display rounding">score change since last visit</span><b id="kDelta">-</b></div>
   <div class="kv"><span>cohort median</span><b id="kMedian">-</b></div>
   <div class="kv"><span>month 6 outcome</span><b id="kOutcome">-</b></div>
 </div>
@@ -524,6 +524,15 @@ function fillPatients(){
   });
 }
 
+// Both views subtract the exported four-decimal scores before display rounding.
+function visitChange(now, previous) {
+  if (previous == null) return '-';
+  const units = Math.round(now * 10000) - Math.round(previous * 10000);
+  const cents = Math.round(Math.abs(units) / 100);
+  if (!cents) return '0.00';
+  return (units > 0 ? '+' : '-') + (cents / 100).toFixed(2);
+}
+
 function syncHud(){
   const p = patient(), idx = state.visit, pt = p.assimilated[idx];
   document.getElementById('riskBig').textContent = fmt(pt[1]);
@@ -533,7 +542,7 @@ function syncHud(){
   document.getElementById('kMonth').textContent = fmt(pt[0],0);
   document.getElementById('kSource').textContent = pt[2]==='observed' ? 'sampled' : 'simulated';
   document.getElementById('kDelta').textContent =
-    idx===0 ? '-' : ((pt[1]-p.assimilated[idx-1][1])>0?'+':'')+fmt(pt[1]-p.assimilated[idx-1][1]);
+    visitChange(pt[1], idx ? p.assimilated[idx-1][1] : null);
   document.getElementById('kMedian').textContent = fmt(DATA.cohort.median_risk);
   document.getElementById('kOutcome').textContent =
     (p.label? 'recurrence':'no recurrence')+' (Rutgeerts '+p.rutig+')';

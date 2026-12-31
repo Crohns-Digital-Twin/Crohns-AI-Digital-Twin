@@ -122,12 +122,12 @@ TEMPLATE = r"""<!DOCTYPE html>
       </div>
       <div class="card">
         <h2>Risk at surgery</h2>
-        <p class="small muted">One bar per patient, sorted by predicted risk. The dashed line is
-          the cohort median.</p>
+        <p class="small muted">Each bar counts patients in a score interval of 0.05. The dashed line marks
+          the cohort median. Colours reflect the midpoint of each interval.</p>
         <div id="cohort-hist"></div>
         <div class="legend">
-          <span><i style="background:#9fb3c4"></i>predicted below median</span>
-          <span><i style="background:#c4621b"></i>predicted above median</span>
+          <span><i style="background:#9fb3c4"></i>interval midpoint below median</span>
+          <span><i style="background:#c4621b"></i>interval midpoint at or above median</span>
         </div>
       </div>
     </div>
@@ -166,6 +166,7 @@ TEMPLATE = r"""<!DOCTYPE html>
         <div class="kpi" id="patient-kpis"></div>
         <h3>Visits on the updated path</h3>
         <div class="scroll"><table id="patient-visits"></table></div>
+        <p class="small muted">Both views calculate change from the four-decimal scores before rounding for display.</p>
       </div>
       <div class="card">
         <h2>The twin across visits</h2>
@@ -222,7 +223,7 @@ TEMPLATE = r"""<!DOCTYPE html>
         <span class="small muted" id="micro-note"></span>
       </div>
       <h2 id="micro-title">Visit trajectory</h2>
-      <p class="small muted">Dots show measured HBI. The dashed line illustrates next-visit estimates. The two points beyond the final measurement repeat one estimate.</p>
+      <p class="small muted">Dots show measured HBI. The dashed line illustrates next-visit estimates. When available, the two forecast points repeat one estimate.</p>
       <div id="micro-trajectory"></div>
       <div class="legend">
         <span><i style="background:var(--obs)"></i>observed HBI</span>
@@ -555,6 +556,15 @@ function fillPatientSelect(){
   });
 }
 
+// Both views subtract the exported four-decimal scores before display rounding.
+function visitChange(now, previous) {
+  if (previous == null) return '-';
+  const units = Math.round(now * 10000) - Math.round(previous * 10000);
+  const cents = Math.round(Math.abs(units) / 100);
+  if (!cents) return '0.00';
+  return (units > 0 ? '+' : '-') + (cents / 100).toFixed(2);
+}
+
 function renderPatient(p){
   document.getElementById('patient-position').textContent =
     `patient ${patientIndex+1} of ${patientList().length}`;
@@ -575,13 +585,13 @@ function renderPatient(p){
 
   table(document.getElementById('patient-visits'),
     [{label:'month',num:true},{label:'visit'},{label:'state'},{label:'risk',num:true},
-     {label:'change',num:true}],
-    p.assimilated.map(pt=>[
+     {label:'score change',num:true}],
+    p.assimilated.map((pt,i)=>[
       String(pt.month),
       pt.visit,
       `<span class="tag ${pt.source==='observed'?'obs':'sim'}">${pt.source}</span>`,
       fmt(pt.risk),
-      pt.delta===null ? '-' : (pt.delta>0?'+':'')+fmt(pt.delta)
+      visitChange(pt.risk, i ? p.assimilated[i-1].risk : null)
     ]));
 
   const obs = {color:'#1f4e79', width:2.4, points:p.assimilated.map(pt=>({x:pt.month, y:pt.risk}))};
@@ -649,13 +659,19 @@ function renderMicro(p){
   if(rows.length) vbars(document.getElementById('micro-channels'), rows,
                         {max:0.9, xlabel:'cross-validated AUC, active at the next visit'});
 
-  const lastObs = Math.max(...p.points.filter(pt=>pt.observed_hbi!==null).map(pt=>pt.week));
+  const measured = p.points.filter(pt=>Number.isFinite(pt.observed_hbi));
   document.getElementById('micro-title').textContent =
     `${p.id} — ${p.n_visits} visits, HBI and prediction`;
+  if (!measured.length) {
+    document.getElementById('micro-note').textContent = 'No measured HBI available.';
+    document.getElementById('micro-trajectory').textContent = 'A next-visit estimate needs a measured HBI.';
+    return;
+  }
+  const lastObs = Math.max(...measured.map(pt=>pt.week));
   document.getElementById('micro-note').textContent =
-    `last real visit at week ${lastObs}`;
+    `last measured HBI at week ${lastObs}`;
   const obs = {color:'#1f4e79', width:2.2, markers:true,
-               points:p.points.filter(pt=>pt.observed_hbi!==null)
+               points:measured
                        .map(pt=>({x:pt.week, y:pt.observed_hbi}))};
   const pred = {color:'#c4621b', width:1.8, dash:'5 4', markers:true,
                 points:p.points.filter(pt=>pt.predicted_hbi!==null)
@@ -663,6 +679,10 @@ function renderMicro(p){
   const chart = lineChart(document.getElementById('micro-trajectory'), [obs, pred],
             {ymax:14, threshold:5, thresholdLabel:'active (HBI 5)',
              ylabel:'Harvey-Bradshaw index', xlabel:'week of the study', yDigits:0});
+  if (!p.points.some(pt=>pt.source==='forecast')) {
+    document.getElementById('micro-note').textContent += ' · No forecast extension.';
+    return;
+  }
   const band = el('rect',{x:chart.X(lastObs), y:chart.pad.t,
                           width:Math.max(0, chart.w-chart.pad.r-chart.X(lastObs)),
                           height:chart.h-chart.pad.t-chart.pad.b,

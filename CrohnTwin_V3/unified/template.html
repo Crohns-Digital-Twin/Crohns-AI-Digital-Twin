@@ -1,0 +1,90 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="referrer" content="no-referrer">
+<title>CrohnTwin V3 · Postoperative follow-up</title>
+<style>/* CSS */</style>
+</head>
+<body>
+<header><div class="wrap bar">
+  <div class="brand"><svg width="32" height="32" viewBox="0 0 36 36" fill="none" aria-hidden="true"><rect width="36" height="36" rx="11" fill="#087b78"/><path d="M10 25v-9a4 4 0 0 1 8 0v4a4 4 0 0 0 8 0v-9M10 26h4m8-16h4" stroke="white" stroke-linecap="round" stroke-width="3.5"/></svg>CrohnTwin <small>V3</small></div>
+  <span class="subtitle">Postoperative follow-up</span>
+  <div class="spacer"></div>
+  <b id="mode"></b>
+  <button id="studyBtn" class="quiet">Study details</button>
+  <button id="save" aria-label="Save figure as PNG"><svg viewBox="0 0 24 24"><path d="M3 15v5h18v-5M12 3v12m-5-5 5 5 5-5"/></svg>Save figure</button>
+</div></header>
+<main class="wrap" id="root">
+<section id="controls" aria-label="Case and model">
+ <div class="picker"><button id="prev" title="Previous case" aria-label="Previous case">‹</button><select id="patient" aria-label="Case"></select><button id="next" title="Next case" aria-label="Next case">›</button></div>
+ <select id="sort" aria-label="Arrange cases"><option value="id">Case ID</option><option value="high">Highest baseline</option><option value="low">Lowest baseline</option><option value="test">Test cases first</option><option value="sample">Biopsy first</option></select>
+ <div id="caseInfo"></div>
+ <div class="spacer"></div>
+ <button id="run" hidden>Run model</button>
+ <div class="tabs" aria-label="Model"><button id="mixed">Clinical + genes</button><button id="clinical">Clinical only</button></div>
+</section>
+<div id="notice" role="status">Preparing the viewer…</div>
+<div id="work">
+<section class="track">
+ <div><b id="caseName"></b> <span id="visit"></span><div id="source"></div></div>
+ <div class="visits" aria-label="Visit"><button data-step="0">Surgery</button><button data-step="1">6 mo</button><button data-step="2">12 mo</button><button data-step="3">18 mo</button><button data-step="4">24 mo</button></div>
+ <button id="play"><svg viewBox="0 0 24 24"><path d="M6 4L19 12L6 20Z"/></svg>Play</button>
+</section>
+<div class="mainGrid">
+ <section class="card anatomy">
+  <div class="head"><h2>3D anatomy</h2><span class="spacer"></span><button id="focus">Zoom to join</button><button id="reset" title="Reset view">Reset</button><button class="expand" aria-label="Expand anatomy" id="expand"><svg viewBox="0 0 24 24"><path d="M9 3H3v6m12-6h6v6M3 15v6h6m6 0h6v-6"/></svg></button></div>
+  <div class="stage"><div id="gut"></div><div id="noGut" hidden>Enable WebGL to see the bowel model. The scores remain available.</div></div>
+  <div class="legend"><div><strong>Score intensity</strong><span class="scale"></span><div class="ends"><span>0</span><span id="gutValue"></span><span>1</span></div></div><p>The color follows the selected score. The highlighted site is schematic and uses the same anatomy for every case.</p></div>
+ </section>
+ <div class="right">
+  <section class="card dashboard">
+   <div class="head"><h2>Recurrence score</h2><div class="spacer"></div><div class="tabs small"><button id="updated">Updated</button><button id="forecast">Forecast</button></div></div>
+   <div class="scores"><div><strong id="score"></strong><span id="chosen"></span></div><div><b id="delta"></b><span>Since last visit</span></div><div><b id="initial"></b><span>At surgery</span></div></div>
+   <div id="chart"></div>
+   <div class="keys"><span>Updated path</span><span>Forecast from surgery</span></div>
+   <p id="meaning"></p>
+  </section>
+  <section class="card timeline">
+   <div class="head"><h2>3D timeline</h2><b id="ringValue"></b><span class="spacer"></span><button id="home">Reset view</button></div>
+   <div class="rail"><canvas id="gl" aria-label="Selected path in solid rings and comparison path in dotted rings"></canvas><div id="ticks"></div><div id="noTime" hidden>WebGL unavailable. Use the visit table below.</div></div>
+   <div class="tlegend"><span>Solid rings · <strong id="solid"></strong></span><span>Dotted rings · <strong id="dots"></strong></span></div>
+  </section>
+ </div>
+</div>
+<div class="lower">
+ <section class="card results">
+  <div class="head"><h2>Visit scores</h2><span id="align" role="status"></span></div>
+  <table><thead><tr><th>Visit</th><th>Updated</th><th>Forecast</th><th>Change¹</th></tr></thead><tbody id="rows"></tbody></table>
+  <p>¹ Change along the selected path, calculated from the displayed scores. Choose any visit to update all three views.</p>
+ </section>
+ <section class="card explain">
+  <div class="head"><h2>What drove the surgery score?</h2><span id="xkind"></span></div>
+  <div id="bars"></div>
+  <p id="xnote"></p>
+ </section>
+</div>
+</div>
+<footer><span id="foot"></span><span>Research prototype only. Do not use for treatment decisions.</span></footer>
+</main>
+<dialog id="study"><div class="head"><h2>How to read this study</h2><button id="close">Close</button></div>
+<div class="copy">
+ <h3>One score, three views</h3>
+ <p>Choose a case, a model and a visit. The anatomical illustration, score chart and visit rings use the same model output. The rings represent time. The bowel geometry and the location of the color overlay are illustrative. They do not locate an individual lesion.</p>
+ <p id="origin"></p>
+ <h3>What does the model measure?</h3>
+ <p>V3 estimates a score for recurrence at follow-up endoscopy after Crohn’s surgery. We defined recurrence as a Rutgeerts score of i2 or higher, including i2a and i2b. The surgery input comes from inflamed ileal tissue. The 139-person paired-tissue analysis is a separate study.</p>
+ <p>The clinical model uses sex and smoking. The mixed model retained smoking and 99 genes. It uses a PCA and ridge regression transition to project expression. Only the updated path can use the six-month biopsy when present. That biopsy is collected at outcome assessment. Later states are simulations, with no verified long-term outcomes.</p>
+ <h3>V3 internal evaluation</h3>
+ <p>GSE186582 · 196 eligible cases · 156 training · 40 test, including 20 recurrences. Results below refer to the held-out surgery predictions.</p>
+ <table><thead><tr><th>Model</th><th>AUROC</th><th>AP</th><th>Brier</th></tr></thead><tbody><tr><td>Clinical</td><td>0.5950</td><td>0.5852</td><td>0.2433</td></tr><tr><td>Mixed</td><td>0.4425</td><td>0.4672</td><td>0.3086</td></tr></tbody></table>
+ <p>AP is average precision. Lower Brier scores indicate less prediction error. The clinical baseline performed better on this split. Agreement between panels tests the software, not predictive accuracy. Neither model is ready to guide care.</p>
+ <p>On 22 held-out biopsy pairs, transition mean absolute error was 0.3202 versus 0.3059 for the training mean. The follow-up model did not beat this baseline.</p>
+ <p>The IBDMDB symptom series in the original V3 dashboard comes from a different cohort. It is kept separate from the surgical case selector.</p>
+</div></dialog>
+<script type="application/json" id="input">{"mode":"demo"}</script>
+<script>/* ANATOMY */</script>
+<script>/* TIMELINE */</script>
+<script>/* APPLICATION */</script>
+</body></html>
