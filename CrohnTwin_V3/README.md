@@ -2,6 +2,10 @@
 
 The surgery model and the symptom study use separate populations. The first covers 196 surgery participants. The second uses IBDMDB visits. The paired-tissue study is tracked separately.
 
+## Unified 3D viewer
+
+[Open the unified viewer guide](unified/) for public synthetic cases, private Python inference and a standalone offline replay. See the [aggregate checks](Evidence/unified_checks.txt). The older restored pages below remain separate inputs for cross-checks. Their score differences now use the same rounding rule. The dashboard handles missing symptom observations, missing forecast extensions and the histogram caption.
+
 ## Run the tests
 
 Use a Python 3.12 environment in this directory. For example, in a GitHub Codespaces terminal, begin at the repository root and run the following commands.

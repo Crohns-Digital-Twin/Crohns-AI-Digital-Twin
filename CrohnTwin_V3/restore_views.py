@@ -11,10 +11,10 @@ SOURCE_DIGESTS = {
     "Crohn_Twin_Demo.html": "14defadab7f758475b21fe43e433536c6f36769fa4be7e3a0e8f1f7ef53a371f",
     "START_HERE.html": "f08a9dddfdbe04809816abec96011438dd174b4176702b52aa9245b39ff5d82c"
 }
-# The two templates revise labels only. The start page is copied unchanged.
+# The templates preserve both original data payloads. The start page is copied unchanged.
 RENDERED_DIGESTS = {
-    "Crohn_Twin_3D.html": "475f63a8cbe4fbad8799a334d6eaf7c85ef99dc1681de82888f349c68f09b6d3",
-    "Crohn_Twin_Demo.html": "48d01644d046e4123ae7eb7c15c3066cd4ee37f445d14bb450f10970e0960bfc",
+    "Crohn_Twin_3D.html": "25ddbe0391fe12877e6f75cdad672a90e62513f42bd0864fafd9ee5ca9c2af9d",
+    "Crohn_Twin_Demo.html": "48178f5c32b988051d6edff6e5efae1013a9fc1ff3e3cc97a7fa4c59acc8924f",
 }
 SOURCE = "CrohnTwin_V3/"
 MARKER = b"__LOCAL_V3_JSON__"

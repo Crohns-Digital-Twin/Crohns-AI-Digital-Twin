@@ -1,0 +1,69 @@
+CrohnTwin V3 unified viewer | Aggregate verification | 2026-12-31
+Public example cases are invented. The checks below also used a separate private environment.
+At month 6, 116 cases had an observed biopsy and 80 did not. Every later visit is simulated.
+Only the mixed model exists in the two historic V3 pages. The older anatomical model is not used.
+
+Rebuilt V3 workspace
+PASS Crohn_Twin_3D.html SHA256 25ddbe0391fe12877e6f75cdad672a90e62513f42bd0864fafd9ee5ca9c2af9d
+PASS Crohn_Twin_Demo.html SHA256 48178f5c32b988051d6edff6e5efae1013a9fc1ff3e3cc97a7fa4c59acc8924f
+PASS START_HERE.html SHA256 f08a9dddfdbe04809816abec96011438dd174b4176702b52aa9245b39ff5d82c
+PASS both V3 data payloads byte-identical to archive inputs.
+PASS 27 of 27 V3 tests on a private clean copy with study inputs.
+PASS 196 cases, 156 training and 40 test, joined by ID.
+PASS 392 fresh model runs and surgery explanations reconstructed from log-odds.
+PASS 1960 mixed scores, months and state sources agree with both original V3 exports.
+PASS 1960 clinical scores follow fixed inputs. The original exports only store mixed paths.
+Precision is four decimals. Each path includes surgery. Checks measure software agreement only.
+
+Linkage and independent offline replay
+PASS 196 legacy case keys match their V3 surgical specimen accessions one to one.
+PASS 196 private replays match both live models. Reconstructed all 392 exported explanations.
+PASS no outcome or raw feature columns. Derived scores and attributions still require private storage.
+PASS 3,920 model points total across both paths and both models at four decimals.
+PASS refused inconsistent dashboard score.
+PASS refused inconsistent 3D month.
+PASS refused inconsistent 3D source.
+
+Public demo and WebGL anatomy
+PASS reproducible public build with the demo input only.
+PASS synthetic controls, score changes, mobile and desktop with WebGL, playback and PNG export.
+PASS synthetic controls, score changes, mobile and desktop with 3D unavailable and fallback labels.
+PASS Four synthetic scores produced four distinct renderings around the surgical join.
+PASS The same score at months 6 and 18 produced identical site pixels.
+PASS Invalid scores rejected and canvas released.
+
+Private replay | Chromium and software WebGL | verify_browser.py --small
+PASS 196 distinct case codes in the offline selector and both WebGL contexts active.
+PASS real six-month rendering across split and biopsy groups. Both canvases changed between score extremes.
+Bulk checks: all WebGL calls active. Device scale 0.25. The browser may coalesce anatomy frames.
+Checked 980 of 3920 states.
+Checked 1960 of 3920 states.
+Checked 2940 of 3920 states.
+Checked 3920 of 3920 states.
+PASS 196 cases × 2 models × 2 paths × 5 visits. Dashboard, SVG, anatomy and timeline agree to 4 decimals.
+PASS case identity, visit month, source, and active timeline vertex within 1e-6.
+PASS table values for both paths, visible score labels, changes and selected SVG coordinates.
+This checks software consistency, not medical accuracy.
+
+Private loopback HTTP server | verify_live.py
+PASS real WebGL and Python on 80 states across the 4 split and sample combinations. Recompute and rapid case changes passed.
+PASS 196 live recomputations match the saved cases and explanations, both models and paths. Four invalid selections rejected.
+
+Evaluation at surgery on 40 held-out cases. AP is average precision.
+clinical test n 40 events 20 AUROC 0.595000 AP 0.585201 Brier 0.243296 logistic intercept -0.017001 slope 0.789000
+mixed test n 40 events 20 AUROC 0.442500 AP 0.467185 Brier 0.308639 logistic intercept 0.000836 slope 0.033317
+Agreement of three displays of one score is a software check only.
+
+Validation environment
+Python 3.12.16
+numpy 2.3.5
+pandas 2.2.3
+scipy 1.17.0
+scikit-learn 1.8.0
+matplotlib 3.10.8
+joblib 1.5.3
+pytest 9.2.0
+shap 0.54.1
+llvmlite 0.50.0
+numba 0.68.1
+playwright 1.62.0

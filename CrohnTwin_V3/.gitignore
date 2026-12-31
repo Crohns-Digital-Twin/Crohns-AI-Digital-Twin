@@ -19,3 +19,9 @@
 __pycache__/
 .venv/
 .pytest_cache/
+
+# Unified viewer rebuilds and private derived results
+!unified/template.html
+unified/node_modules/
+cases.json
+*.private.json
