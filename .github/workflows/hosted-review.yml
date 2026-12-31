@@ -5,6 +5,7 @@ on:
       - "CrohnTwin_V3/hosted/**"
       - "CrohnTwin_V3/unified/**"
       - "docs/index.html"
+      - "railway.json"
       - ".github/workflows/hosted-review.yml"
 permissions:
   contents: read
@@ -23,6 +24,10 @@ jobs:
         run: python -m pip install -r CrohnTwin_V3/hosted/requirements.txt playwright
       - name: Test authentication and case selection on synthetic inputs
         run: python -m unittest discover -s CrohnTwin_V3/hosted -p test_service.py
+      - name: Build and exercise the Railway image with generated inputs
+        run: |
+          docker build -f CrohnTwin_V3/hosted/Dockerfile -t crohntwin-test .
+          python CrohnTwin_V3/hosted/check_container.py crohntwin-test
       - name: Install Chromium
         run: python -m playwright install --with-deps chromium
       - name: Test WebGL, synthetic study and public example

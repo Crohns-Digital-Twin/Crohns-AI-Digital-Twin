@@ -1,0 +1,8 @@
+**
+!CrohnTwin_V3/
+CrohnTwin_V3/*
+!CrohnTwin_V3/hosted/
+CrohnTwin_V3/hosted/*
+!CrohnTwin_V3/hosted/service.py
+!CrohnTwin_V3/hosted/model.py
+!CrohnTwin_V3/hosted/requirements.txt

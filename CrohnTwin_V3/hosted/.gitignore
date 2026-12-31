@@ -8,3 +8,6 @@
 !service.py
 !test_service.py
 !verify_hosted.py
+!Dockerfile
+!Dockerfile.dockerignore
+!check_container.py
