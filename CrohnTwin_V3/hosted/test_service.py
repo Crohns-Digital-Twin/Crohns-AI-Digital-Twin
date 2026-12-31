@@ -3,6 +3,9 @@ import asyncio
 import json
 import secrets
 import unittest
+import os
+from unittest.mock import patch
+from seal_study import railway_parts
 import zlib
 from cryptography.fernet import Fernet
 import service
@@ -43,6 +46,23 @@ class ServiceChecks(unittest.TestCase):
         self.assertEqual(headers.get(b'access-control-allow-origin'),
                          service.ORIGIN if origin==service.ORIGIN else None)
         return json.loads(data['body'] or b'{}')
+
+    def test_private_settings(self):
+        value = Fernet(Fernet.generate_key()).encrypt(secrets.token_bytes(89701))
+        fields = railway_parts(value)
+        self.assertEqual(fields['CT_STUDY_PARTS'], '8')
+        self.assertTrue(all(len(v) <= 16000 for v in fields.values()))
+        with patch.dict(os.environ, dict(reversed(list(fields.items()))), clear=True):
+            self.assertTrue(service.read_setting() == value)
+            os.environ['CT_STUDY'] = 'conflicting'
+            with self.assertRaises(ValueError):
+                service.read_setting()
+            del os.environ['CT_STUDY']
+            del os.environ['CT_STUDY_04']
+            with self.assertRaises(ValueError):
+                service.read_setting()
+        with patch.dict(os.environ, {'CT_STUDY':value.decode()}, clear=True):
+            self.assertTrue(service.read_setting() == value)
 
     def test_access(self):
         self.call('session', method='OPTIONS', status=204)

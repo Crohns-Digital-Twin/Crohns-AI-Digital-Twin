@@ -31,10 +31,22 @@ CORS = [
 
 
 def read_setting():
+    """Use a single setting or a complete, ordered set of encrypted parts."""
     path = Path('/etc/secrets/CT_STUDY.txt')
+    single = os.getenv('CT_STUDY', '').strip()
+    parts = {k: v.strip() for k, v in os.environ.items()
+             if re.fullmatch(r'CT_STUDY_[0-9]+', k)}
+    count = os.getenv('CT_STUDY_PARTS', '')
+    if count or parts:
+        if single or path.is_file() or not re.fullmatch(r'[1-9]|[1-5][0-9]|6[0-4]', count):
+            raise ValueError('Ambiguous or incomplete encrypted study configuration.')
+        keys = [f'CT_STUDY_{i:02d}' for i in range(1, int(count) + 1)]
+        if set(keys) != set(parts) or not all(parts.values()):
+            raise ValueError('Missing or unexpected encrypted study parts.')
+        return ''.join(parts[k] for k in keys).encode('ascii')
     if path.is_file():
         return path.read_bytes().strip()
-    return os.getenv('CT_STUDY', '').strip().encode('ascii')
+    return single.encode('ascii')
 
 
 @dataclass
