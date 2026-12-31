@@ -62,7 +62,7 @@
 
 <div class="panel" id="left">
   <h1>Crohn Digital Twin</h1>
-  <div class="sub">patient state in three dimensions</div>
+  <div class="sub">Stored scores · training and test cases</div>
   <label for="patient">Patient</label>
   <select id="patient"></select>
   <label>Visit</label>
@@ -76,13 +76,13 @@
 
 <div class="panel" id="right">
   <div class="big" id="riskBig">-</div>
-  <div class="sub" id="riskSub" style="margin-bottom:10px">recurrence risk at this visit</div>
+  <div class="sub" id="riskSub" style="margin-bottom:10px">Model score on the updated path</div>
   <div class="kv"><span>visit</span><b id="kVisit">-</b></div>
   <div class="kv"><span>months after surgery</span><b id="kMonth">-</b></div>
-  <div class="kv"><span>state</span><b id="kSource">-</b></div>
+  <div class="kv"><span>visit source</span><b id="kSource">-</b></div>
   <div class="kv"><span>change since last visit</span><b id="kDelta">-</b></div>
   <div class="kv"><span>cohort median</span><b id="kMedian">-</b></div>
-  <div class="kv"><span>observed outcome</span><b id="kOutcome">-</b></div>
+  <div class="kv"><span>month 6 outcome</span><b id="kOutcome">-</b></div>
 </div>
 
 <div class="panel" id="bottom">
@@ -90,10 +90,10 @@
 </div>
 
 <div class="legend">
-  <div><i class="sq" style="background:#4f9fd8"></i>solid ring: sampled visit</div>
-  <div><i style="background:#e08b3e"></i>dotted ring: simulated visit</div>
-  <div><i style="background:#e05a4f"></i>ring size and colour: risk</div>
-  <div>floating line: the same risk, over time</div>
+  <div><i class="sq" style="background:#4f9fd8"></i>Solid rings · updated path</div>
+  <div><i style="background:#e08b3e"></i>Dotted rings · model-only follow-up</div>
+  <div><i style="background:#e05a4f"></i>Size and colour · score</div>
+  <div>Check visit source for each point.<br>Months 12, 18 and 24 are simulated.</div>
 </div>
 
 <pre id="err"></pre>

@@ -47,21 +47,25 @@ def test_permanova_finds_separated_clusters_and_not_random_ones():
     assert weak["R2"] < 0.1
 
 
+@pytest.mark.study_data
 def test_visit_table_is_one_row_per_patient_visit(visits):
     t = visits.table
     assert not t.duplicated(subset=["participant", "week"]).any()
     assert t["diagnosis"].dropna().unique().tolist() == ["CD"]
 
 
+@pytest.mark.study_data
 def test_activity_matches_the_hbi_threshold(visits):
     t = visits.table.dropna(subset=["hbi"])
     assert ((t["hbi"] >= 5) == (t["activity"] == 1)).all()
 
 
+@pytest.mark.study_data
 def test_species_rows_are_compositional(visits):
     assert np.allclose(visits.species.sum(axis=1), 1, atol=1e-5)
 
 
+@pytest.mark.study_data
 def test_consecutive_pairs_link_forward_within_a_patient(visits):
     pairs = visits.consecutive_pairs()
     assert len(pairs) > 0
@@ -71,6 +75,7 @@ def test_consecutive_pairs_link_forward_within_a_patient(visits):
             == pairs["participant"].to_numpy()).all()
 
 
+@pytest.mark.study_data
 def test_twin_trajectory_length_and_prediction_placement(visits):
     counts = visits.table.groupby("participant").size().sort_values(ascending=False)
     participant = counts.index[0]
