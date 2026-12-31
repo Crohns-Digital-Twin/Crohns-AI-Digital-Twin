@@ -149,13 +149,26 @@ def main():
         for width in (1024, 390, 320):
             page.set_viewport_size({"width": width, "height": 820})
             assert page.evaluate("document.documentElement.scrollWidth <= innerWidth")
+        # A sleeping container can wake up without its previous in-memory sessions.
+        page.set_viewport_size({"width": 1366, "height": 845})
+        api.sessions.clear()
+        page.locator("#run").click()
+        expect(page.locator("#access")).to_be_visible()
+        expect(page.locator("#accessStatus")).to_contain_text("Your session ended")
+        expect(page.locator("#patient option")).to_have_count(4)
+        expect(page.locator("#accessCode")).to_have_value("")
+        page.locator("#accessCode").fill(code)
+        page.locator("#accessSubmit").click()
+        expect(page.locator("#patient option")).to_have_count(196)
+        expect(page.locator("#root")).to_have_attribute("data-ready", "yes")
+        assert page.url == front
         page.locator("#logout").click()
         expect(page.locator("#patient option")).to_have_count(4)
         expect(page.locator("#mode")).to_have_text("Synthetic demo")
         assert not errors, errors[:1]
         browser.close()
     print("PASS synthetic hosted study in Chromium. 196 choices, 40 synchronized states, "
-          "wrong code, retry, mobile widths and sign-out.")
+          "wrong code, retry, mobile widths, session recovery and sign-out.")
 
 
 if __name__ == "__main__":
